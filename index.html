@@ -1360,6 +1360,24 @@ function getEmptyTemplate() {
   };
 }
 
+// La liste scene.dialogue_sequences n'est qu'un reflet de seq.scene_id (source de vérité, lue aussi par Unity) : on la recalcule pour qu'elles ne divergent jamais
+// (ex. séquence déplacée dans un autre niveau depuis l'éditeur de nœuds). Retourne vrai si quelque chose a changé.
+function syncSceneSequenceLists(film) {
+  if (!film) return false;
+  let changed = false;
+  const seqs = film.dialogue_sequences || [];
+  (film.scenes || []).forEach(scene => {
+    const old = scene.dialogue_sequences || [];
+    const wanted = new Set(seqs.filter(q => q.scene_id === scene.id).map(q => q.id));
+    // On garde l'ordre existant, puis on ajoute les nouvelles (dans l'ordre des séquences).
+    const next = old.filter(id => wanted.has(id));
+    seqs.forEach(q => { if (wanted.has(q.id) && !next.includes(q.id)) next.push(q.id); });
+    if (next.length !== old.length || next.some((id, i) => id !== old[i])) { scene.dialogue_sequences = next; changed = true; }
+    else if (!scene.dialogue_sequences) scene.dialogue_sequences = next;
+  });
+  return changed;
+}
+
 function loadData(json) {
   state.data = json;
   if (!state.data.films || state.data.films.length === 0) state.data.films = getEmptyTemplate().films;
@@ -1378,8 +1396,10 @@ function loadData(json) {
     if (!film.scenes) film.scenes = [];
     if (!film.characters) film.characters = [];
   });
+  let listsFixed = false;
+  state.data.films.forEach(film => { if (syncSceneSequenceLists(film)) listsFixed = true; });
   if (!state.data.notes) state.data.notes = { sections: _defaultNoteSections() };
-  state.modified = false;
+  state.modified = listsFixed; // réparation des listes : à sauvegarder
   updateUnsavedIndicator();
   renderAll();
 }
@@ -4802,7 +4822,8 @@ function editSequenceMeta(seqId) {
   const scenes = _dlgScenes();
   const sceneList = scenes.map(s => `${s.num} — ${s.title} (${s.id})`).join('\n');
   const sceneId = prompt(`ID de la scène liée :\n${sceneList}`, seq.scene_id || '');
-  if (sceneId !== null) seq.scene_id = sceneId;
+  if (sceneId !== null) seq.scene_id = sceneId.trim();
+  syncSceneSequenceLists(currentFilm()); // les fiches des niveaux (ancien et nouveau) suivent le changement
 
   markModified();
   if (state.dlgView === 'editor') renderDlgEditor(seqId);
