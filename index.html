@@ -882,6 +882,41 @@ textarea.gp-input { resize: vertical; min-height: 44px; }
   .sc-page, .sc-page * { visibility:visible !important; }
   .sc-page { position:absolute; left:0; top:0; margin:0; box-shadow:none; }
 }
+
+/* ── Langues ───────────────────────────────────────────────────── */
+.loc-page { display:flex; flex-direction:column; gap:8px; padding:12px; flex:1; min-height:0; font-size:12px; }
+.loc-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.loc-bar label { display:flex; align-items:center; gap:5px; color:var(--text2); }
+.loc-bar .edit-select, .loc-bar .edit-input { width:auto; font-size:12px; }
+.loc-bar a.btn-sm { text-decoration:none; border:1px solid var(--border); border-radius:var(--radius); }
+.loc-bar .loc-dur, .loc-table .loc-dur { width:76px; font-size:12px; }
+.loc-scroll { flex:1; overflow:auto; border:1px solid var(--border); border-radius:var(--radius); }
+.loc-table { width:100%; border-collapse:collapse; }
+.loc-table th { position:sticky; top:0; background:var(--bg2); text-align:left; padding:6px 8px; color:var(--text3); font-size:11px; z-index:1; }
+.loc-table td { padding:6px 8px; border-top:1px solid var(--border); vertical-align:top; }
+.loc-table small { display:block; color:var(--text3); font-size:10.5px; margin-top:3px; }
+.loc-group td { background:var(--bg2); font-weight:600; color:var(--text2); }
+.loc-who { width:110px; font-weight:600; }
+.loc-fr { width:36%; }
+.loc-tr textarea { width:100%; padding:5px 7px; border-radius:var(--radius); border:1px solid var(--border); background:var(--bg3); color:var(--text); font-family:inherit; font-size:12.5px; resize:vertical; }
+.loc-render { color:var(--text2); margin-top:3px; }
+.loc-render:empty { display:none; }
+.loc-warn, .loc-table small.loc-warn { color:#e0a03a; }
+.loc-badge { display:inline-block; padding:2px 7px; border-radius:9px; font-size:10.5px; white-space:nowrap; border:1px solid currentColor; }
+.loc-badge.missing { color:var(--text3); }
+.loc-badge.outdated { color:#e0a03a; }
+.loc-badge.ok { color:#4a90d9; }
+.loc-badge.reviewed { color:#1d9e75; }
+.loc-pending { border-color:#e0a03a !important; color:#e0a03a !important; }
+#loc-preview { width:auto; font-size:12px; }
+#loc-toolbar { display:none; position:fixed; z-index:900; gap:3px; padding:3px; background:var(--bg2); border:1px solid var(--border); border-radius:var(--radius); box-shadow:0 6px 18px rgba(0,0,0,.35); }
+#loc-toolbar button, #loc-toolbar select { font-size:11px; padding:2px 7px; background:var(--bg3); color:var(--text); border:1px solid var(--border); border-radius:4px; }
+.fx-cri { font-size:1.25em; font-weight:700; }
+.fx-chuchote { font-size:.82em; opacity:.6; }
+.fx-tremble { display:inline-block; animation:fx-shake .18s linear infinite; }
+.fx-chante { font-style:italic; display:inline-block; animation:fx-wave 1.1s ease-in-out infinite alternate; }
+@keyframes fx-shake { 25% { transform:translate(.6px,-.6px); } 50% { transform:translate(-.6px,.4px); } 75% { transform:translate(.4px,.6px); } }
+@keyframes fx-wave { from { transform:translateY(-1.5px); } to { transform:translateY(1.5px); } }
 </style>
 </head>
 <body>
@@ -892,6 +927,7 @@ textarea.gp-input { resize: vertical; min-height: 44px; }
   <div class="header-right">
     <span class="unsaved-label" id="unsaved-label">Modifications non sauvegardées</span>
     <button class="btn-save" id="save-btn" onclick="saveToStorage()" title="Sauvegarder (Ctrl+S)">💾 Sauvegarder</button>
+    <select class="edit-select" id="loc-preview" onchange="locSetPreview(this.value)" title="Langue de l'aperçu (vue Rythmo et page de script). La saisie reste en français."></select>
     <div class="gh-status" id="gh-status" title="Statut GitHub"></div>
     <button class="btn-ghost btn-sm" id="gh-push-btn" onclick="ghPush()" title="Pousser vers GitHub" style="display:none">↑ GitHub</button>
     <button class="theme-toggle" id="theme-toggle-btn" onclick="toggleTheme()" title="Basculer dark/light mode">🌙</button>
@@ -911,6 +947,7 @@ textarea.gp-input { resize: vertical; min-height: 44px; }
   <button class="tab-btn" data-tab="characters">Personnages</button>
   <button class="tab-btn" data-tab="dialogues">💬 Dialogues</button>
   <button class="tab-btn" data-tab="script">📜 Script</button>
+  <button class="tab-btn" data-tab="lang">🌍 Langues</button>
   <button class="tab-btn" data-tab="notes">📝 Notes</button>
 </nav>
 
@@ -1131,6 +1168,8 @@ textarea.gp-input { resize: vertical; min-height: 44px; }
   <!-- ── TAB NOTES ──────────────────────────────────────────────── -->
   <div class="tab-content" id="tab-script"></div>
 
+  <div class="tab-content" id="tab-lang"></div>
+
   <div class="tab-content" id="tab-notes">
     <div class="notes-layout">
       <div class="notes-toolbar">
@@ -1212,6 +1251,29 @@ textarea.gp-input { resize: vertical; min-height: 44px; }
       <button class="btn-primary" onclick="saveGhSettings()">Enregistrer</button>
     </div>
     <div id="gh-modal-status" style="margin-top:10px;font-size:12px;color:var(--text3)"></div>
+  </div>
+</div>
+
+<!-- ── Réglages des feuilles de traduction ───────────────────── -->
+<div id="loc-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1000;align-items:center;justify-content:center">
+  <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:24px;width:520px;max-height:90vh;overflow:auto">
+    <h3 style="margin-bottom:12px;font-size:15px">⚙ Feuilles Google</h3>
+    <ol style="margin:0 0 14px 18px;font-size:12px;line-height:1.6;color:var(--text2)">
+      <li>Ouvre <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a> (nouveau projet) et colle le script.</li>
+      <li>Paramètres du projet → Propriétés du script : ajoute <code>KEY</code> avec un mot de passe de ton choix.</li>
+      <li>Déployer → Nouveau déploiement → Application Web ; exécuter en tant que <b>moi</b>, accès <b>tout le monde</b>.</li>
+      <li>Colle ci-dessous l'adresse de l'application (elle finit par <code>/exec</code>) et le même mot de passe.</li>
+    </ol>
+    <button class="btn-ghost btn-sm" onclick="locCopyScript()">📋 Copier le script</button>
+    <div class="field-group" style="margin-top:12px"><div class="field-label">Adresse de l'application Web</div>
+      <input id="loc-url-input" class="edit-input" placeholder="https://script.google.com/macros/s/…/exec"></div>
+    <div class="field-group" style="margin-top:10px"><div class="field-label">Mot de passe (KEY)</div>
+      <input id="loc-key-input" type="password" class="edit-input" autocomplete="off"></div>
+    <div style="font-size:11px;color:var(--text3);margin-top:6px">Gardés dans ce navigateur uniquement. Une feuille par langue est créée dans ton Drive ; tu la partages ensuite avec la personne qui traduit.</div>
+    <div style="display:flex;gap:8px;margin-top:16px;justify-content:flex-end">
+      <button class="btn-ghost" onclick="locCloseSettings()">Annuler</button>
+      <button class="btn-primary" onclick="locSaveSettings()">Enregistrer</button>
+    </div>
   </div>
 </div>
 
@@ -1311,6 +1373,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.target === document.getElementById('gh-modal')) closeGhSettings();
   });
   initGhSync();
+  locInitTab();
+  locBoot();
 });
 
 document.addEventListener('keydown', e => {
@@ -1431,6 +1495,7 @@ function renderAll() {
   if (state.activeTab === 'notes')     renderNotes();
   if (state.activeTab === 'dialogues') renderDialogues();
   if (state.activeTab === 'script')    renderScript();
+  if (state.activeTab === 'lang')      renderLang();
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -1447,6 +1512,7 @@ function switchTab(tab) {
   if (tab === 'notes')     renderNotes();
   if (tab === 'dialogues') renderDialogues();
   if (tab === 'script')    renderScript();
+  if (tab === 'lang')      renderLang();
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -2384,8 +2450,9 @@ async function ghPush() {
     localStorage.setItem('se-story-data', content);
     state.modified = false;
     updateUnsavedIndicator();
+    const langs = await locPush();
     ghSetStatus('ok');
-    toast('Sauvegardé sur GitHub ✓', 'success');
+    toast(langs ? 'Sauvegardé sur GitHub, traductions comprises ✓' : 'Sauvegardé sur GitHub ✓', 'success');
   } catch(e) {
     ghSetStatus('err');
     toast('Erreur GitHub : ' + e.message, 'error');
@@ -4918,10 +4985,7 @@ function _ryIsSpoken(type) { return !type || type === 'dialogue' || type === 'ca
 
 // Durée d'un nœud : valeur saisie, sinon estimée depuis le texte.
 function _ryDuration(node) {
-  if (node.rhythm_duration_ms > 0) return node.rhythm_duration_ms;
-  const letters = (node.text_fr || '').replace(/\s+/g, '').length;
-  const min = (node.type === 'instruction' || node.type === 'action') ? 1500 : 600;
-  return Math.max(min, letters * 70);
+  return locDuration(node); // dépend de la langue de l'aperçu
 }
 
 // Personnages d'un nœud (joueurs / PNJ) et comédiens présents qui le disent.
@@ -5292,8 +5356,8 @@ function _ryBuildBand() {
 
   const laneRows = tl.lanes.map((l, i) => `<div class="ry-lane" style="top:${off + RY_STRIP_H + i * RY_LANE_H}px;height:${RY_LANE_H}px">
       <div class="ry-lane-head">
-        ${l.image ? `<img src="${esc(l.image)}" style="border-color:${esc(l.color)}">` : `<span class="ry-lane-dot" style="background:${esc(l.color)}">${esc(l.name.slice(0, 1))}</span>`}
-        <span class="ry-lane-name" style="color:${esc(l.color)}">${esc(l.name)}</span>
+        ${l.image ? `<img src="${esc(l.image)}" style="border-color:${esc(l.color)}">` : `<span class="ry-lane-dot" style="background:${esc(l.color)}">${esc(locNameByFrench(l.name).slice(0, 1))}</span>`}
+        <span class="ry-lane-name" style="color:${esc(l.color)}">${esc(locNameByFrench(l.name))}</span>
       </div></div>`).join('');
 
   const cueHtml = tl.cues.map((c, i) => {
@@ -5306,10 +5370,10 @@ function _ryBuildBand() {
     const strip = c.lane < 0 && !c.all;
     const top = off + (c.all ? RY_STRIP_H : strip ? 0 : RY_STRIP_H + c.lane * RY_LANE_H);
     const h = c.all ? lanesH : strip ? RY_STRIP_H : RY_LANE_H;
-    const prefix = c.type === 'action' ? '⚡ ' : c.type === 'instruction' ? '➜ ' : (strip && c.name ? c.name + ' : ' : '');
+    const prefix = c.type === 'action' ? '⚡ ' : c.type === 'instruction' ? '➜ ' : (strip && c.name ? locNameByFrench(c.name) + ' : ' : '');
     return `<div class="ry-cue ry-${c.type} ry-style-${esc(c.node.style || 'normal')}${c.all ? ' ry-all' : ''}${strip ? ' ry-strip' : ''}" data-i="${i}"
         style="left:${px(c.start)}px;width:${px(c.dur)}px;top:${top}px;height:${h}px;--c:${esc(c.color)}">
-        <span class="ry-cue-text">${esc(prefix + (c.node.text_fr || '…'))}</span>
+        <span class="ry-cue-text">${esc(prefix)}${locNodeHtml(c.node) || '…'}</span>
         <span class="ry-handle ry-handle-l" title="Étirer : change le début et la durée"></span>
         <span class="ry-handle ry-handle-r" title="Étirer : change la durée"></span></div>`;
   }).join('');
@@ -5385,7 +5449,7 @@ function _ryDragStart(e) {
     tip.remove();
     if (result) {
       if (result.delay !== delay0) saveNodeField(_ry.seqId, cue.node.id, 'delay_ms', result.delay);
-      if (result.dur !== dur0) saveNodeField(_ry.seqId, cue.node.id, 'rhythm_duration_ms', result.dur);
+      if (result.dur !== dur0) locSetDuration(_ry.seqId, cue.node, result.dur);
     }
     _ryBuildBand();
     _ryBuildCueTable();
@@ -5437,20 +5501,20 @@ function _ryBuildCueTable() {
   if (!box || !tl) return;
   // Une ligne par NŒUD (un nœud à plusieurs personnages a une réplique par ligne de la bande, mais un seul texte à modifier).
   const spoken = tl.cues.filter((c, i) => tl.cues.findIndex(o => o.node === c.node) === i);
-  const namesOf = node => tl.cues.filter(o => o.node === node && o.name).map(o => o.name).join(' + ');
+  const namesOf = node => tl.cues.filter(o => o.node === node && o.name).map(o => locNameByFrench(o.name)).join(' + ');
   if (!spoken.length) { box.innerHTML = '<div class="empty-state"><p>Aucune réplique jouable avec ce nombre de joueurs</p></div>' + _rySkippedHtml(tl); return; }
   const seqId = _ry.seqId;
   box.innerHTML = `<table class="data-table"><thead><tr>
-      <th>Début</th><th>Personnage</th><th>Type</th><th>Texte</th><th>Placement</th><th>Durée (ms)</th>
+      <th>Début</th><th>Personnage</th><th>Type</th><th>Texte</th><th>Placement</th><th>Durée (ms)${LOC.preview === 'FR' ? '' : ' ' + LOC.preview}</th>
     </tr></thead><tbody>${spoken.map(c => `<tr>
       <td style="font-family:monospace;font-size:11px;color:var(--text3)">${(c.start / 1000).toFixed(2)}s</td>
       <td><span style="color:${esc(c.color || '#8b8fa8')};font-weight:600">${c.type === 'event' ? '📡' : esc(namesOf(c.node) || '—')}</span></td>
       <td style="font-size:11px;color:var(--text2)">${esc(_ryTypeLabel(c.type))}</td>
-      <td><input class="edit-input" style="width:100%;font-size:12px" value="${esc(c.node.text_fr || '')}"
-        onchange="_rySaveNode('${seqId}','${c.node.id}','text_fr',this.value)"></td>
+      <td><input class="edit-input" data-markup style="width:100%;font-size:12px" value="${esc(c.node.text_fr || '')}"
+        onchange="_rySaveNode('${seqId}','${c.node.id}','text_fr',this.value)">${LOC.preview === 'FR' || c.type === 'event' ? '' : `<div class="loc-render">${locNodeHtml(c.node)}</div>`}</td>
       <td>${_ryNodeFieldsHtml(seqId, c.node, '_rySaveNode')}</td>
       <td>${c.type === 'event' ? '' : `<input type="number" min="0" class="edit-input" style="width:80px;font-size:12px" placeholder="${_ryDuration({ ...c.node, rhythm_duration_ms: 0 })}"
-        value="${c.node.rhythm_duration_ms || ''}" onchange="_rySaveNode('${seqId}','${c.node.id}','rhythm_duration_ms',+this.value)">`}</td>
+        value="${locDurationValue(c.node) || ''}" onchange="_ryDurationInput('${seqId}','${c.node.id}',+this.value)">`}</td>
     </tr>`).join('')}</tbody></table>` + _rySkippedHtml(tl);
 }
 
@@ -5459,6 +5523,11 @@ function _rySkippedHtml(tl) {
   if (!tl.skipped.length) return '';
   return `<div class="ry-skipped"><strong>${tl.skipped.length} réplique(s) non affichée(s)</strong>
     ${tl.skipped.map(k => `<div>« ${esc((k.node.text_fr || '…').slice(0, 60))} » — ${esc(k.reason)}</div>`).join('')}</div>`;
+}
+
+function _ryDurationInput(seqId, nodeId, ms) {
+  const node = _seqById(seqId)?.nodes.find(n => n.id === nodeId);
+  if (node) locSetDuration(seqId, node, ms, _rySaveNode);
 }
 
 let _ryRefreshTimer = 0;
@@ -5972,10 +6041,10 @@ function _scBlockEditor(scene, b, i, n) {
   const sid = scene.id, info = SC_BLOCKS[b.type] || { label: b.type, icon: '?' };
   let body = '';
   if (b.type === 'text' || b.type === 'note') {
-    body = `<textarea class="edit-textarea" rows="${b.type === 'note' ? 2 : 3}" placeholder="${b.type === 'note' ? 'Ex : Lily, plus de conviction !' : 'Ce qui se passe, au présent.'}"
+    body = `<textarea class="edit-textarea" data-markup rows="${b.type === 'note' ? 2 : 3}" placeholder="${b.type === 'note' ? 'Ex : Lily, plus de conviction !' : 'Ce qui se passe, au présent.'}"
       oninput="_scBlockSet('${b.id}','text',this.value)">${esc(b.text || '')}</textarea>`;
   } else if (b.type === 'transition') {
-    body = `<input class="edit-input" value="${esc(b.text || '')}" placeholder="COUPEZ !" oninput="_scBlockSet('${b.id}','text',this.value)">`;
+    body = `<input class="edit-input" data-markup value="${esc(b.text || '')}" placeholder="COUPEZ !" oninput="_scBlockSet('${b.id}','text',this.value)">`;
   } else if (b.type === 'sequence') {
     const seqs = _dlgSeqs();
     body = `<select class="edit-select" onchange="_scBlockSet('${b.id}','sequence_id',this.value,true)">
@@ -6086,10 +6155,6 @@ function _scGenerateDraft() {
 
 // ── Aperçu de la page ─────────────────────────────────────────────
 
-function _scInline(text) {
-  return esc(text || '').replace(/==(.+?)==/g, '<mark class="sc-stabilo">$1</mark>').replace(/\n/g, '<br>');
-}
-
 function _scItem(scene, itemId) {
   for (const cl of scene.checklists || []) for (const it of cl.items || []) if (it.id === itemId) return it;
   return null;
@@ -6101,18 +6166,18 @@ function _scSequenceHtml(seq, cast) {
   const seenNodes = new Set(); // un nœud à plusieurs personnages = une seule réplique dite ensemble
   return tl.cues.filter(c => c.type !== 'event' && !seenNodes.has(c.node) && seenNodes.add(c.node)).map(c => {
     const n = c.node, char = _charById(n.speaker_id);
-    const together = tl.cues.filter(o => o.node === n && !o.all && o.name).map(o => o.name);
+    const together = tl.cues.filter(o => o.node === n && !o.all && o.name).map(o => locNameByFrench(o.name));
     if (c.type === 'instruction' || c.type === 'action' || !char) {
-      return `<p class="sc-action${c.type === 'action' ? ' sc-physical' : ''}">${_scInline(n.text_fr)}</p>`;
+      return `<p class="sc-action${c.type === 'action' ? ' sc-physical' : ''}">${locScriptHtml(n.id, n.text_fr)}</p>`;
     }
     cast.add(char.id);
     const paren = [n.emotion, SC_STYLE_PAREN[n.style]].filter(Boolean).join(', ');
     const pov = _sc.pov && char.id === _sc.pov;
-    const name = c.all ? 'TOUS' : (together.length > 1 ? together.join(' + ') : (char.name || '')).toUpperCase();
+    const name = c.all ? 'TOUS' : (together.length > 1 ? together.join(' + ') : (locName(char) || '')).toUpperCase();
     return `<div class="sc-dlg${pov ? ' sc-pov' : ''}" ${pov ? `style="--pov:${esc(char.color || '#ffd400')}"` : ''}>
       <div class="sc-char">${esc(name)}</div>
       ${paren ? `<div class="sc-paren">(${esc(paren)})</div>` : ''}
-      <div class="sc-line">${_scInline(n.text_fr)}</div></div>`;
+      <div class="sc-line">${locScriptHtml(n.id, n.text_fr)}</div></div>`;
   }).join('');
 }
 
@@ -6125,24 +6190,25 @@ function _scRenderPage() {
   const cast = new Set(scene.roles_involved || []);
 
   const body = script.blocks.map(b => {
+    const key = b.locale_key || 'script_' + b.id;
     switch (b.type) {
-      case 'text': return `<p class="sc-action">${_scInline(b.text)}</p>`;
+      case 'text': return `<p class="sc-action">${locScriptHtml(key, b.text)}</p>`;
       case 'checklist': {
         const it = _scItem(scene, b.item_id);
-        return it ? `<p class="sc-action"><mark class="sc-stabilo">${esc(it.label || '')}</mark></p>` : '';
+        return it ? `<p class="sc-action"><mark class="sc-stabilo">${locScriptHtml('check.' + it.id, it.label)}</mark></p>` : '';
       }
       case 'sequence': {
         const seq = _seqById(b.sequence_id);
         return seq ? _scSequenceHtml(seq, cast) : '';
       }
-      case 'note': return b.text ? `<div class="sc-note">${_scInline(b.text)}</div>` : '';
-      case 'transition': return `<div class="sc-transition">${esc((b.text || '').toUpperCase())}</div>`;
+      case 'note': return b.text ? `<div class="sc-note">${locScriptHtml(key, b.text)}</div>` : '';
+      case 'transition': return `<div class="sc-transition">${esc(dlgPlain(locText(key, b.text).raw).toUpperCase())}</div>`;
       default: return '';
     }
   }).join('');
 
   const castNames = [...cast].map(id => _charById(id)).filter(Boolean)
-    .map(c => esc((c.name || '').toUpperCase()) + (c.actor_name && c.actor_name !== c.name ? ` <span class="sc-actor">(${esc(c.actor_name)})</span>` : ''));
+    .map(c => esc((locName(c) || '').toUpperCase()) + (c.actor_name && c.actor_name !== c.name ? ` <span class="sc-actor">(${esc(c.actor_name)})</span>` : ''));
 
   page.innerHTML = `
     <div class="sc-top"><span>${esc(film?.title || '')}</span><span>SÉQ. ${esc(scene.num)} — PRISE ${_sc.take}</span></div>
@@ -6183,6 +6249,682 @@ function exportDialogueCSV() {
   URL.revokeObjectURL(url);
   toast(`Export CSV : ${rows.length - 1} répliques`, 'success');
 }
+// ═══════════════════════════════════════════════════════════════
+// LANGUES / TRADUCTIONS
+// Le français (story_data.json) est la seule source. Chaque autre langue a son fichier
+// Assets/Resources/Data/Loc/dialogues_XX.json, repéré par l'identifiant de chaque texte.
+// Les règles de balisage, de noms et de durée sont les mêmes que dans Unity
+// (DialogueLoc.cs, DialogueText.cs) : à modifier des deux côtés.
+// ═══════════════════════════════════════════════════════════════
+const LOC_LANGS = [['EN','English',70],['DE','Deutsch',70],['ES','Español',65],['PT_BR','Português BR',65],
+  ['IT','Italiano',65],['PL','Polski',70],['JA','日本語',140],['ZH','中文',200],['KO','한국어',150]];
+const LOC_DIR = 'Assets/Resources/Data/Loc';
+const LOC_EFFECTS = ['cri','chuchote','tremble','chante'];
+const LOC_STATUS = { missing: 'À traduire', outdated: 'À revoir', ok: 'Traduit', reviewed: 'Relu' };
+const LOC = {
+  preview: localStorage.getItem('se-loc-preview') || 'FR',
+  lang: localStorage.getItem('se-loc-lang') || 'EN',
+  swear: localStorage.getItem('se-loc-swear') || 'soft',
+  filter: 'all', allFilms: false, search: '', busy: false,
+  files: {},    // code → { map, dirty, failed }
+  loading: {},  // code → promesse
+};
+
+// ── Débits, noms, balisage ────────────────────────────────────
+
+function locMsPerChar(lang) {
+  const custom = state.data?.localization?.ms_per_char?.[lang];
+  if (custom > 0) return custom;
+  return LOC_LANGS.find(l => l[0] === lang)?.[2] || 70;
+}
+
+function locSlug(name) {
+  return String(name || '').normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+}
+function locTokenOf(c) { return c.token || locSlug(c.name); }
+function locAllCharacters() { return (state.data?.films || []).flatMap(f => (f.characters || []).map(c => ({ c, film: f }))); }
+function locTerms() { return state.data?.localization?.terms || []; }
+
+function locTokenFrench(token) {
+  const hit = locAllCharacters().find(x => x.c.name && locTokenOf(x.c) === token);
+  return hit ? hit.c.name : locTerms().find(t => t.token === token)?.text;
+}
+
+function locEnsureTokens() {
+  let added = false;
+  locAllCharacters().forEach(({ c }) => { if (!c.token && c.name) { c.token = locSlug(c.name); added = true; } });
+  if (added) markModified();
+}
+
+function locEntry(lang, id) { return LOC.files[lang]?.map.get(id); }
+
+function locText(id, french, lang = LOC.preview) {
+  if (lang !== 'FR' && id) {
+    for (const code of lang === 'EN' ? ['EN'] : [lang, 'EN']) {
+      const e = locEntry(code, id);
+      if (e?.text) return { raw: e.text, lang: code, dur: e.dur || 0 };
+    }
+  }
+  return { raw: french || '', lang: 'FR', dur: 0 };
+}
+
+function locName(character, lang = LOC.preview) {
+  return character ? locText('name.' + locTokenOf(character), character.name, lang).raw : '';
+}
+function locNameByFrench(name) {
+  const hit = locAllCharacters().find(x => x.c.name === name);
+  return hit ? locName(hit.c) : name;
+}
+
+function dlgWords(raw, lang = LOC.preview) {
+  return String(raw || '')
+    .replace(/\[juron:([^\[\]|]*)\|([^\[\]|]*)\]/g, (m, a, b) => LOC.swear === 'raw' ? a : LOC.swear === 'bleep' ? '#@%!' : b)
+    .replace(/\{([a-z0-9_]+)\}/g, (m, token) => {
+      const french = locTokenFrench(token);
+      return french === undefined ? m : locText('name.' + token, french, lang).raw;
+    });
+}
+
+function dlgPlain(raw, lang) {
+  return dlgWords(raw, lang).replace(/\[(\/|cri|chuchote|tremble|chante|pause)\]/g, '')
+    .replace(/\*\*(.+?)\*\*/g, '$1').replace(/\*(.+?)\*/g, '$1').replace(/==/g, '');
+}
+
+function dlgHtml(raw, lang) {
+  let open = 0;
+  let text = esc(dlgWords(raw, lang)).replace(/\[(\/|[a-z]+)\]/g, (m, name) => {
+    if (name === '/') return open > 0 ? (open--, '</span>') : '';
+    if (name === 'pause') return '';
+    if (!LOC_EFFECTS.includes(name)) return m;
+    open++;
+    return `<span class="fx-${name}">`;
+  });
+  text += '</span>'.repeat(open);
+  return text.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>');
+}
+
+function locNodeHtml(node) { return dlgHtml(locText(node.id, node.text_fr).raw); }
+
+// Texte de script (bloc, objectif) : traduit, balisé, avec le stabilo ==x==.
+function locScriptHtml(id, french) {
+  return dlgHtml(locText(id, french).raw).replace(/==(.+?)==/g, '<mark class="sc-stabilo">$1</mark>').replace(/\n/g, '<br>');
+}
+
+function locIsTask(node) { return node.type === 'instruction' || node.type === 'action'; }
+
+// Chaque langue a son rythme ; la durée réglée à la main sur la réplique ne vaut que pour le français (sauf consignes et actions).
+function locDuration(node) {
+  const task = locIsTask(node);
+  const text = locText(node.id, node.text_fr);
+  if (node.rhythm_duration_ms > 0 && (task || text.lang === 'FR')) return node.rhythm_duration_ms;
+  if (text.dur > 0) return text.dur;
+  const letters = dlgPlain(text.raw).replace(/\s+/g, '').length;
+  return Math.max(task ? 1500 : 600, letters * locMsPerChar(text.lang));
+}
+
+// Réglage d'une durée depuis la vue Rythmo : sur la réplique en français, sur la traduction sinon.
+function locDurationValue(node) {
+  if (LOC.preview === 'FR' || locIsTask(node)) return node.rhythm_duration_ms || 0;
+  return locEntry(LOC.preview, node.id)?.dur || 0;
+}
+function locSetDuration(seqId, node, ms, save = saveNodeField) {
+  if (LOC.preview === 'FR' || locIsTask(node)) { save(seqId, node.id, 'rhythm_duration_ms', ms); return; }
+  if (!LOC.files[LOC.preview]) return;
+  locEnsureEntry(LOC.preview, node.id).dur = ms;
+  locDirty(LOC.preview);
+  locRefreshPreview();
+}
+
+// ── Fichiers de traduction ────────────────────────────────────
+
+function ghDecode(base64) {
+  return new TextDecoder('utf-8').decode(Uint8Array.from(atob(base64.replace(/\n/g, '')), c => c.charCodeAt(0)));
+}
+
+function locLoad(lang) {
+  if (lang === 'FR') return Promise.resolve(null);
+  if (LOC.files[lang] && !LOC.files[lang].failed) return Promise.resolve(LOC.files[lang]);
+  if (LOC.loading[lang]) return LOC.loading[lang];
+  return LOC.loading[lang] = (async () => {
+    let local = null;
+    try { local = JSON.parse(localStorage.getItem('se-loc-file-' + lang) || 'null'); } catch (e) {}
+    let entries = local?.dirty ? local.entries : null; // modifications pas encore envoyées : elles priment
+    let failed = false;
+    if (!entries) {
+      const path = `${LOC_DIR}/dialogues_${lang}.json`;
+      try {
+        if (ghConfig().token) {
+          const file = await ghApiGet(path);
+          entries = JSON.parse(ghDecode(file.content)).entries;
+        } else {
+          const r = await fetch('../' + path, { cache: 'no-store' }); // aperçu local (Cinema/Tools)
+          entries = r.ok ? (await r.json()).entries : (local?.entries || []);
+        }
+      } catch (e) {
+        if (String(e.message).includes('404')) entries = [];
+        else { entries = local?.entries || []; failed = !local; } // lecture impossible : on n'écrasera rien
+      }
+    }
+    delete LOC.loading[lang];
+    return LOC.files[lang] = { map: new Map((entries || []).map(e => [e.id, e])), dirty: !!local?.dirty, failed };
+  })();
+}
+
+function locEnsureEntry(lang, id) {
+  const file = LOC.files[lang];
+  let e = file.map.get(id);
+  if (!e) { e = { id, text: '' }; file.map.set(id, e); }
+  return e;
+}
+
+function locCache(lang) {
+  const file = LOC.files[lang];
+  try { localStorage.setItem('se-loc-file-' + lang, JSON.stringify({ dirty: file.dirty, entries: [...file.map.values()] })); }
+  catch (e) { toast('Mémoire du navigateur pleine : envoie les traductions sur GitHub', 'error'); }
+}
+
+function locDirty(lang) {
+  LOC.files[lang].dirty = true;
+  locCache(lang);
+  locUpdateSaveButton();
+}
+
+function locDirtyLangs() { return Object.keys(LOC.files).filter(l => LOC.files[l].dirty); }
+
+async function locPush() {
+  const langs = locDirtyLangs();
+  if (!langs.length) return 0;
+  if (!ghConfig().token) throw new Error('Configure un token GitHub (⚙ GitHub)');
+  for (const lang of langs) {
+    const file = LOC.files[lang];
+    if (file.failed) throw new Error(`Traductions ${lang} non relues depuis GitHub : rien n'est envoyé`);
+    const path = `${LOC_DIR}/dialogues_${lang}.json`;
+    let sha;
+    try {
+      const remote = await ghApiGet(path);
+      sha = remote.sha;
+      // Les entrées ne sont jamais supprimées : celles que ce navigateur ne connaît pas sont gardées.
+      JSON.parse(ghDecode(remote.content)).entries.forEach(e => { if (!file.map.has(e.id)) file.map.set(e.id, e); });
+    } catch (e) { if (!String(e.message).includes('404')) throw e; }
+    const content = JSON.stringify({ lang, entries: [...file.map.values()] }, null, 1);
+    await ghApiPut(path, content, sha, `traductions ${lang}`);
+    file.dirty = false;
+    locCache(lang);
+  }
+  locUpdateSaveButton();
+  return langs.length;
+}
+
+async function locSaveNow() {
+  try {
+    const count = await locPush();
+    toast(count ? `Traductions envoyées sur GitHub (${count} langue${count > 1 ? 's' : ''}) ✓` : 'Rien à envoyer', 'success');
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+function locUpdateSaveButton() {
+  const button = document.getElementById('loc-save-btn');
+  if (button) button.classList.toggle('loc-pending', locDirtyLangs().length > 0);
+}
+
+// ── Aperçu ────────────────────────────────────────────────────
+
+async function locSetPreview(lang) {
+  LOC.preview = lang;
+  localStorage.setItem('se-loc-preview', lang);
+  if (lang !== 'FR') { await locLoad('EN'); await locLoad(lang); }
+  locRefreshPreview();
+}
+
+function locRefreshPreview() {
+  const select = document.getElementById('loc-preview');
+  if (select) { select.value = LOC.preview; select.classList.toggle('loc-pending', LOC.preview !== 'FR'); }
+  if (!state.data) return;
+  if (state.activeTab === 'dialogues' && document.getElementById('ry-band')) { _ryBuildBand(); _ryBuildCueTable(); }
+  if (state.activeTab === 'script') renderScript();
+}
+
+function locBoot() {
+  const select = document.getElementById('loc-preview');
+  if (select && !select.options.length)
+    select.innerHTML = [['FR', 'Français'], ...LOC_LANGS].map(l => `<option value="${l[0]}">Aperçu : ${l[1]}</option>`).join('');
+  locSetPreview(LOC.preview);
+}
+
+// ── Textes à traduire ─────────────────────────────────────────
+
+function locWithFilm(id, fn) {
+  const previous = state.currentFilmId;
+  state.currentFilmId = id;
+  try { return fn(); } finally { state.currentFilmId = previous; }
+}
+
+function locSources() {
+  const rows = [];
+  const base = { scene: '', seq: '', players: '', who: '', speaker: '', context: '', kind: 'text' };
+  const seen = new Set();
+  locAllCharacters().forEach(({ c, film }) => {
+    const token = locTokenOf(c);
+    if (!token || seen.has(token)) return;
+    seen.add(token);
+    const context = `${film.title} · ${c.role === 'npc' ? 'personnage non joueur' : 'joué par ' + (c.actor_name || c.name)}`;
+    rows.push({ ...base, id: 'name.' + token, fr: c.name, tab: 'Noms', film: '*', scene: 'Noms des personnages', speaker: `{${token}}`, context, kind: 'name' });
+  });
+  locTerms().forEach(t => rows.push({ ...base, id: 'name.' + t.token, fr: t.text, tab: 'Noms', film: '*', scene: 'Lexique', speaker: `{${t.token}}`, kind: 'name' }));
+
+  (state.data?.films || []).forEach(film => locWithFilm(film.id, () => {
+    const scenes = film.scenes || [], sequences = film.dialogue_sequences || [];
+    scenes.forEach(scene => {
+      const label = `${scene.num || ''} ${scene.title || ''}`.trim();
+      const add = (id, fr, seq, context) => {
+        if (fr && fr.trim()) rows.push({ ...base, id, fr, tab: film.title, film: film.id, scene: label, seq, context });
+      };
+      add(`scene.${scene.id}.title`, scene.title, '', 'Titre de la scène');
+      (scene.script?.blocks || []).forEach(b => {
+        const kind = b.type === 'text' ? 'Didascalie' : b.type === 'note' ? 'Note du réalisateur' : b.type === 'transition' ? 'Transition' : null;
+        if (kind) add(b.locale_key || 'script_' + b.id, b.text, 'Page de script', kind);
+      });
+      (scene.checklists || []).forEach(list => {
+        add('checklist.' + list.id, list.label, 'Objectifs', 'Titre de la liste d\'objectifs');
+        (list.items || []).forEach(item => add('check.' + item.id, item.label, 'Objectifs', 'Objectif'));
+      });
+      sequences.filter(q => q.scene_id === scene.id).forEach(q => locSequenceRows(q, film, label, rows));
+    });
+    sequences.filter(q => !scenes.some(s => s.id === q.scene_id)).forEach(q => locSequenceRows(q, film, 'Sans scène', rows));
+  }));
+  return rows;
+}
+
+// Les répliques dans l'ordre de lecture, avec les nombres de joueurs auxquels elles se disent.
+function locSequenceRows(seq, film, sceneLabel, rows) {
+  const reached = {}, order = [];
+  [4, 3, 2].forEach(players => ryResolve(seq, players).cues.forEach(c => {
+    if (c.type === 'event') return;
+    (reached[c.node.id] = reached[c.node.id] || new Set()).add(players);
+    if (!order.includes(c.node)) order.push(c.node);
+  }));
+  (seq.nodes || []).forEach(n => { if (_ryIsSpoken(n.type) && !order.includes(n)) order.push(n); });
+
+  let previous = '';
+  order.forEach(node => {
+    if (!_ryIsSpoken(node.type) || !(node.text_fr || '').trim()) return;
+    const speakers = _nodeSpeakers(node);
+    const context = [node.type === 'instruction' ? 'Consigne' : node.type === 'action' ? 'Action' : '', node.emotion,
+      SC_STYLE_PAREN[node.style], previous ? `Après : « ${previous.slice(0, 60)} »` : ''].filter(Boolean).join(' · ');
+    rows.push({ id: node.id, fr: node.text_fr, tab: film.title, film: film.id, scene: sceneLabel, seq: seq.label || seq.id,
+      players: [...(reached[node.id] || [])].sort().join(', '), who: _nodeSpeakerIds(node).join(','),
+      speaker: speakers.map(c => c.name + (c.role === 'npc' ? ' (PNJ)' : '')).join(' + '), context, kind: 'line', node });
+    previous = node.text_fr;
+  });
+}
+
+function locStatus(row, entry) {
+  if (!entry || !entry.text) return 'missing';
+  if (entry.fr !== row.fr || (entry.who || '') !== (row.who || '')) return 'outdated';
+  return entry.status === 'relu' ? 'reviewed' : 'ok';
+}
+
+function locWarnings(row, text) {
+  if (!text) return [];
+  const out = [];
+  const tokens = s => (s.match(/\{[a-z0-9_]+\}/g) || []).sort().join(' ');
+  if (tokens(row.fr) !== tokens(text)) out.push('Noms entre accolades différents du français');
+  const unknown = (text.match(/\{[a-z0-9_]+\}/g) || []).filter(m => locTokenFrench(m.slice(1, -1)) === undefined);
+  if (unknown.length) out.push('Nom inconnu : ' + unknown.join(' '));
+  const opens = (text.match(/\[(cri|chuchote|tremble|chante)\]/g) || []).length;
+  if (opens !== (text.match(/\[\/\]/g) || []).length) out.push('Effet mal fermé : [cri]…[/]');
+  if (text.replace(/\[juron:[^\[\]|]*\|[^\[\]|]*\]/g, '').includes('[juron')) out.push('Juron : écrire [juron:cru|adouci]');
+  return out;
+}
+
+// ── Onglet Langues ────────────────────────────────────────────
+
+async function renderLang() {
+  const root = document.getElementById('tab-lang');
+  if (!root || !state.data) return;
+  locEnsureTokens();
+  const lang = LOC.lang;
+  if (!LOC.files[lang]) root.innerHTML = '<div class="loc-page"><p>Chargement des traductions…</p></div>';
+  await locLoad('EN');
+  await locLoad(lang);
+  if (lang !== LOC.lang || state.activeTab !== 'lang') return;
+
+  const file = LOC.files[lang];
+  const all = locSources();
+  const counts = { missing: 0, outdated: 0, ok: 0, reviewed: 0, warn: 0 };
+  all.forEach(row => {
+    const e = file.map.get(row.id);
+    counts[locStatus(row, e)]++;
+    if (locWarnings(row, e?.text).length) counts.warn++;
+  });
+  const done = counts.ok + counts.reviewed;
+  const search = LOC.search.toLowerCase();
+  const rows = all.filter(row => {
+    const e = file.map.get(row.id), status = locStatus(row, e);
+    if (!LOC.allFilms && row.film !== '*' && row.film !== state.currentFilmId) return false;
+    if (LOC.filter === 'warn' ? !locWarnings(row, e?.text).length : LOC.filter !== 'all' && status !== LOC.filter) return false;
+    return !search || [row.fr, e?.text, row.speaker, row.scene, row.seq].some(v => (v || '').toLowerCase().includes(search));
+  });
+
+  let head = '';
+  const body = rows.map(row => {
+    const e = file.map.get(row.id) || { text: '' };
+    const status = locStatus(row, e);
+    const title = [row.tab, row.scene, row.seq].filter(Boolean).join(' › ');
+    const group = title !== head ? `<tr class="loc-group"><td colspan="5">${esc(head = title)}</td></tr>` : '';
+    const markup = /[\[\{*]/.test(e.text || '');
+    const warnings = locWarnings(row, e.text);
+    const auto = row.node && !locIsTask(row.node) ? Math.max(600, dlgPlain(e.text || '', lang).replace(/\s+/g, '').length * locMsPerChar(lang)) : 0;
+    return group + `<tr data-id="${esc(row.id)}">
+      <td class="loc-who">${esc(row.speaker)}${row.players && row.players !== '2, 3, 4' ? `<small>${esc(row.players)} joueurs</small>` : ''}</td>
+      <td class="loc-fr">${dlgHtml(row.fr, 'FR')}${status === 'outdated' && e.fr !== row.fr ? `<small>Avant : ${esc(e.fr || '')}</small>` : ''}
+        ${row.context ? `<small>${esc(row.context)}</small>` : ''}</td>
+      <td class="loc-tr"><textarea data-markup data-loc="text" rows="${Math.max(1, Math.ceil((e.text || '').length / 48))}">${esc(e.text || '')}</textarea>
+        <div class="loc-render">${markup ? dlgHtml(e.text, lang) : ''}</div>
+        ${warnings.map(w => `<small class="loc-warn">⚠ ${esc(w)}</small>`).join('')}
+        ${e.note ? `<small>💬 ${esc(e.note)}</small>` : ''}</td>
+      <td>${auto ? `<input class="edit-input loc-dur" data-loc="dur" type="number" min="0" step="100" value="${e.dur || ''}" placeholder="${auto}" title="Durée sur la bande (ms). Vide = calculée sur le texte.">` : ''}</td>
+      <td><span class="loc-badge ${status}">${LOC_STATUS[status]}</span>
+        ${status === 'outdated' ? '<button class="btn-ghost btn-sm" data-loc="keep" title="La traduction reste bonne malgré le changement">Toujours bon</button>' : ''}</td>
+    </tr>`;
+  }).join('');
+
+  const sheet = localStorage.getItem('se-loc-sheet-' + lang);
+  const scroll = root.querySelector('.loc-scroll')?.scrollTop || 0;
+  root.innerHTML = `<div class="loc-page">
+    <div class="loc-bar">
+      ${LOC_LANGS.map(l => `<button class="film-btn${l[0] === lang ? ' active' : ''}" data-lang="${l[0]}">${esc(l[1])}</button>`).join('')}
+    </div>
+    <div class="loc-bar">
+      <b>${done} / ${all.length}</b> traduits · ${counts.reviewed} relus · ${counts.outdated} à revoir · ${counts.warn} à vérifier
+      <span style="flex:1"></span>
+      <button class="btn-primary btn-sm" data-act="sync">↻ Synchroniser la feuille</button>
+      <button class="btn-ghost btn-sm" data-act="syncall">Toutes les langues</button>
+      ${sheet ? `<a class="btn-ghost btn-sm" href="${esc(sheet)}" target="_blank" rel="noopener">↗ Ouvrir la feuille</a>` : ''}
+      <button class="btn-ghost btn-sm" data-act="settings">⚙ Feuilles</button>
+      <button class="btn-ghost btn-sm" id="loc-save-btn" data-act="save">↑ Envoyer au jeu</button>
+    </div>
+    <div class="loc-bar">
+      <select class="edit-select" data-opt="filter">${[['all', 'Tout'], ['missing', 'À traduire'], ['outdated', 'À revoir'], ['ok', 'Traduit'], ['reviewed', 'Relu'], ['warn', 'À vérifier']]
+        .map(o => `<option value="${o[0]}"${LOC.filter === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>
+      <label><input type="checkbox" data-opt="allFilms"${LOC.allFilms ? ' checked' : ''}> Tous les films</label>
+      <input class="edit-input" data-opt="search" placeholder="Chercher…" value="${esc(LOC.search)}">
+      <span style="flex:1"></span>
+      <label title="Millisecondes par caractère : le rythme de cette langue sur la bande">Rythme <input class="edit-input loc-dur" data-opt="rate" type="number" min="20" value="${locMsPerChar(lang)}"> ms/car.</label>
+      <label>Langage <select class="edit-select" data-opt="swear">${[['soft', 'Adouci'], ['raw', 'Cru'], ['bleep', 'Masqué']]
+        .map(o => `<option value="${o[0]}"${LOC.swear === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></label>
+      <button class="btn-ghost btn-sm" data-act="preview" title="Voir la rythmo et le script dans cette langue">👁 Aperçu en ${esc(lang)}</button>
+      <button class="btn-ghost btn-sm" data-act="names" title="Remplace les noms écrits en clair par {nom}, pour qu'ils changent selon la langue">Noms → {jetons}</button>
+    </div>
+    ${file.failed ? '<p class="loc-warn">⚠ Le fichier de cette langue n\'a pas pu être lu : rien ne sera envoyé.</p>' : ''}
+    <div class="loc-scroll"><table class="loc-table">
+      <thead><tr><th>Qui</th><th>Français</th><th>Traduction</th><th>Durée</th><th>État</th></tr></thead>
+      <tbody>${body || '<tr><td colspan="5" style="opacity:.5">Rien à afficher.</td></tr>'}</tbody>
+    </table></div></div>`;
+  root.querySelector('.loc-scroll').scrollTop = scroll;
+  root._rows = new Map(all.map(r => [r.id, r]));
+  locUpdateSaveButton();
+}
+
+function locInitTab() {
+  const root = document.getElementById('tab-lang');
+  if (!root) return;
+  root.addEventListener('click', e => {
+    const lang = e.target.closest('[data-lang]');
+    if (lang) { LOC.lang = lang.dataset.lang; localStorage.setItem('se-loc-lang', LOC.lang); renderLang(); return; }
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (act === 'sync') locSyncMany([LOC.lang]);
+    else if (act === 'syncall') locSyncMany(LOC_LANGS.map(l => l[0]));
+    else if (act === 'settings') locShowSettings();
+    else if (act === 'save') locSaveNow();
+    else if (act === 'preview') locSetPreview(LOC.lang).then(() => toast(`Aperçu en ${LOC.lang} : onglets Dialogues (vue Rythmo) et Script`, 'success'));
+    else if (act === 'names') locConvertNames();
+    else if (e.target.dataset.loc === 'keep') {
+      const row = root._rows.get(e.target.closest('tr').dataset.id);
+      const entry = locEnsureEntry(LOC.lang, row.id);
+      entry.fr = row.fr; entry.who = row.who;
+      locDirty(LOC.lang);
+      renderLang();
+    }
+  });
+  root.addEventListener('change', e => {
+    const t = e.target, opt = t.dataset.opt;
+    if (opt) {
+      if (opt === 'allFilms') LOC.allFilms = t.checked;
+      else if (opt === 'rate') {
+        state.data.localization = state.data.localization || {};
+        state.data.localization.ms_per_char = { ...(state.data.localization.ms_per_char || {}), [LOC.lang]: +t.value || 70 };
+        markModified();
+      } else { LOC[opt] = t.value; if (opt === 'swear') localStorage.setItem('se-loc-swear', t.value); }
+      renderLang();
+      return;
+    }
+    const field = t.dataset.loc;
+    if (!field) return;
+    const tr = t.closest('tr');
+    const row = root._rows.get(tr.dataset.id);
+    const entry = locEnsureEntry(LOC.lang, row.id);
+    if (field === 'dur') entry.dur = +t.value || 0;
+    else { entry.text = t.value; entry.fr = row.fr; entry.who = row.who; entry.status = ''; }
+    locDirty(LOC.lang);
+    if (field !== 'text') return;
+    // Mise à jour sur place : reconstruire la page ferait perdre le champ suivant.
+    const status = locStatus(row, entry);
+    const badge = tr.querySelector('.loc-badge');
+    badge.className = 'loc-badge ' + status;
+    badge.textContent = LOC_STATUS[status];
+    tr.querySelector('.loc-render').innerHTML = /[\[\{*]/.test(entry.text) ? dlgHtml(entry.text, LOC.lang) : '';
+    const dur = tr.querySelector('[data-loc="dur"]');
+    if (dur) dur.placeholder = Math.max(600, dlgPlain(entry.text, LOC.lang).replace(/\s+/g, '').length * locMsPerChar(LOC.lang));
+  });
+}
+
+// ── Noms écrits en clair → jetons ─────────────────────────────
+
+async function locConvertNames() {
+  locEnsureTokens();
+  const escapeRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const changes = [];
+  (state.data.films || []).forEach(film => {
+    const names = locAllCharacters().filter(x => x.film.id === film.id || x.film.id === 'realite')
+      .map(x => x.c).filter(c => c.name && c.name.length > 1).sort((a, b) => b.name.length - a.name.length);
+    const convert = (object, field) => {
+      const before = object[field];
+      if (!before) return;
+      const after = names.reduce((text, c) =>
+        text.replace(new RegExp(`(?<![\\p{L}\\p{N}_{])${escapeRe(c.name)}(?![\\p{L}\\p{N}_}])`, 'gu'), `{${locTokenOf(c)}}`), before);
+      if (after !== before) changes.push({ object, field, before, after });
+    };
+    (film.dialogue_sequences || []).forEach(q => (q.nodes || []).forEach(n => convert(n, 'text_fr')));
+    (film.scenes || []).forEach(s => {
+      (s.script?.blocks || []).forEach(b => convert(b, 'text'));
+      (s.checklists || []).forEach(l => (l.items || []).forEach(i => convert(i, 'label')));
+    });
+  });
+  if (!changes.length) { toast('Aucun nom écrit en clair à remplacer', 'success'); return; }
+  const sample = changes.slice(0, 12).map(c => `• ${c.after}`).join('\n');
+  if (!confirm(`${changes.length} texte(s) seront modifiés en français :\n\n${sample}${changes.length > 12 ? '\n…' : ''}\n\nContinuer ?`)) return;
+
+  for (const [code] of LOC_LANGS) await locLoad(code);
+  changes.forEach(change => {
+    change.object[change.field] = change.after;
+    // La traduction ne doit pas passer « à revoir » pour ce seul remplacement.
+    Object.keys(LOC.files).forEach(lang => LOC.files[lang].map.forEach(entry => {
+      if (entry.fr === change.before) { entry.fr = change.after; locDirty(lang); }
+    }));
+  });
+  markModified();
+  toast(`${changes.length} texte(s) mis à jour ✓`, 'success');
+  renderLang();
+}
+
+// ── Feuilles Google (script « traduction_sheets.gs ») ─────────
+
+function locShowSettings() {
+  document.getElementById('loc-url-input').value = localStorage.getItem('se-loc-url') || '';
+  document.getElementById('loc-key-input').value = localStorage.getItem('se-loc-key') || '';
+  document.getElementById('loc-modal').style.display = 'flex';
+}
+function locCloseSettings() { document.getElementById('loc-modal').style.display = 'none'; }
+function locSaveSettings() {
+  localStorage.setItem('se-loc-url', document.getElementById('loc-url-input').value.trim());
+  localStorage.setItem('se-loc-key', document.getElementById('loc-key-input').value.trim());
+  locCloseSettings();
+  toast('Réglages des feuilles enregistrés', 'success');
+}
+async function locCopyScript() {
+  try {
+    const text = await (await fetch('traduction_sheets.gs', { cache: 'no-store' })).text();
+    await navigator.clipboard.writeText(text);
+    toast('Script copié ✓', 'success');
+  } catch (e) { toast('Copie impossible : ouvre le fichier traduction_sheets.gs', 'error'); }
+}
+
+async function locApi(payload) {
+  const url = localStorage.getItem('se-loc-url'), key = localStorage.getItem('se-loc-key');
+  if (!url || !key) { locShowSettings(); throw new Error('Feuilles Google à configurer d\'abord'); }
+  const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key, ...payload }) });
+  const json = await response.json();
+  if (!json.ok) throw new Error(json.error || 'Le script a refusé la demande');
+  return json;
+}
+
+async function locSyncMany(langs) {
+  if (LOC.busy) return;
+  LOC.busy = true;
+  const report = [];
+  try {
+    locEnsureTokens();
+    for (const lang of langs) {
+      toast(`Synchronisation ${lang}…`);
+      report.push(await locSync(lang));
+    }
+    alert(report.join('\n') + '\n\nPense à « ↑ Envoyer au jeu ».');
+  } catch (e) {
+    toast('Feuilles : ' + e.message, 'error');
+    if (report.length) alert(report.join('\n') + '\n\nArrêt : ' + e.message);
+  }
+  LOC.busy = false;
+  if (state.activeTab === 'lang') renderLang();
+}
+
+// Fusion à trois : « base » = la valeur lors de la dernière synchro. La feuille l'emporte si le traducteur a changé sa case ;
+// sinon la valeur de l'éditeur est envoyée. Rien n'est gardé tant que l'écriture dans la feuille n'a pas réussi.
+async function locSync(lang) {
+  const file = await locLoad(lang);
+  if (file.failed) throw new Error(`fichier ${lang} illisible, synchro annulée`);
+  await locLoad('EN');
+  const read = await locApi({ action: 'read', lang });
+  const sheet = new Map(read.rows.map(r => [r.id, r]));
+  const next = new Map([...file.map].map(([id, e]) => [id, { ...e }]));
+  const count = { pulled: 0, missing: 0, outdated: 0 };
+  const sources = locSources();
+
+  const rows = sources.map(row => {
+    let e = next.get(row.id);
+    if (!e) { e = { id: row.id, text: '' }; next.set(row.id, e); }
+    const s = sheet.get(row.id);
+    if (s) {
+      // Une case vidée dans la feuille ne supprime rien : la traduction connue y est remise.
+      const changed = !!s.text && s.text !== (e.base || '');
+      const confirmed = (s.status === LOC_STATUS.reviewed && e.baseStatus !== LOC_STATUS.reviewed)
+        || (s.status === LOC_STATUS.ok && e.baseStatus === LOC_STATUS.outdated); // « toujours bon » dit par le traducteur
+      const editedHere = (e.text || '') !== (e.base || '');
+      if (changed) { if (e.text !== s.text) count.pulled++; e.text = s.text; }
+      if (changed || confirmed) { e.fr = e.seen !== undefined ? e.seen : row.fr; e.who = e.seenWho !== undefined ? e.seenWho : row.who; }
+      e.status = s.status === LOC_STATUS.reviewed && (changed || confirmed || !editedHere) ? 'relu' : '';
+      const duration = Math.round((parseFloat(String(s.dur || '').replace(',', '.')) || 0) * 1000);
+      if (duration !== (e.baseDur || 0)) e.dur = duration;
+      e.note = s.note || '';
+    }
+    const status = locStatus(row, e);
+    if (status === 'missing') count.missing++;
+    if (status === 'outdated') count.outdated++;
+    const out = { id: row.id, tab: row.tab, scene: row.scene, seq: row.seq, players: row.players, speaker: row.speaker, context: row.context,
+      fr: row.fr, oldFr: status === 'outdated' && e.fr !== row.fr ? e.fr || '' : '', en: lang === 'EN' ? '' : locEntry('EN', row.id)?.text || '',
+      text: e.text || '', expected: s ? s.text || '' : '', dur: e.dur ? e.dur / 1000 : '', status: LOC_STATUS[status], note: e.note || '' };
+    e.base = e.text || ''; e.baseDur = e.dur || 0; e.baseStatus = out.status; e.seen = row.fr; e.seenWho = row.who;
+    return out;
+  });
+
+  const live = new Set(sources.map(r => r.id));
+  const archive = [...next.values()].filter(e => !live.has(e.id) && e.text).map(e => ({ id: e.id, fr: e.fr || '', text: e.text }));
+  const written = await locApi({ action: 'write', lang, rows, archive });
+  // Cases modifiées par le traducteur pendant la synchro : laissées telles quelles, reprises la prochaine fois.
+  (written.conflicts || []).forEach(id => { const e = next.get(id); if (e) e.base = sheet.get(id)?.text || ''; });
+  file.map = next;
+  localStorage.setItem('se-loc-sheet-' + lang, written.url || read.url || '');
+  locDirty(lang);
+  return `${lang} : ${count.pulled} reprise(s) de la feuille · ${count.missing} à traduire · ${count.outdated} à revoir · ${archive.length} en archive`;
+}
+
+// ── Barre de mise en forme ────────────────────────────────────
+
+let _locField = null;
+
+function locToolbar() {
+  let bar = document.getElementById('loc-toolbar');
+  if (bar) return bar;
+  bar = document.createElement('div');
+  bar.id = 'loc-toolbar';
+  bar.innerHTML = `<button data-wrap="**|**" title="Gras"><b>G</b></button><button data-wrap="*|*" title="Italique"><i>I</i></button>
+    ${LOC_EFFECTS.map(f => `<button data-wrap="[${f}]|[/]">${f}</button>`).join('')}
+    <button data-wrap="juron" title="Gros mot : version crue et version adoucie">juron</button>
+    <button data-wrap="[pause]|" title="Repère de respiration">pause</button>
+    <select title="Insérer un nom"></select>`;
+  document.body.appendChild(bar);
+  bar.addEventListener('mousedown', e => { if (e.target.tagName !== 'SELECT') e.preventDefault(); });
+  bar.addEventListener('click', e => {
+    const wrap = e.target.closest('[data-wrap]')?.dataset.wrap;
+    if (!wrap || !_locField) return;
+    const selected = _locField.value.slice(_locField.selectionStart, _locField.selectionEnd);
+    if (wrap === 'juron') {
+      const soft = prompt(`Version adoucie de « ${selected || '…'} » :`, '');
+      if (soft !== null) locInsert(`[juron:${selected}|${soft}]`);
+      return;
+    }
+    const [open, close] = wrap.split('|');
+    locInsert(open + selected + close, selected ? 0 : close.length);
+  });
+  bar.querySelector('select').addEventListener('change', e => {
+    if (e.target.value && _locField) locInsert(e.target.value);
+    e.target.value = '';
+  });
+  return bar;
+}
+
+function locInsert(text, back = 0) {
+  const field = _locField;
+  field.focus();
+  field.setRangeText(text, field.selectionStart, field.selectionEnd, 'end');
+  if (back) field.setSelectionRange(field.selectionStart - back, field.selectionStart - back);
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+  field.dataset.locEdited = '1';
+}
+
+document.addEventListener('focusin', e => {
+  if (e.target.closest?.('#loc-toolbar')) return;
+  const bar = document.getElementById('loc-toolbar');
+  if (!e.target.matches?.('textarea.dlg-node-text, [data-markup]')) { if (bar) bar.style.display = 'none'; _locField = null; return; }
+  _locField = e.target;
+  const toolbar = locToolbar();
+  const names = [...new Map(locAllCharacters().filter(x => x.c.name).map(x => [locTokenOf(x.c), x.c.name]))];
+  toolbar.querySelector('select').innerHTML = '<option value="">{ nom }</option>' +
+    [...names, ...locTerms().map(t => [t.token, t.text])].map(([token, name]) => `<option value="{${esc(token)}}">${esc(name)}</option>`).join('');
+  const box = e.target.getBoundingClientRect();
+  toolbar.style.display = 'flex';
+  toolbar.style.left = Math.max(4, Math.min(box.left, window.innerWidth - toolbar.offsetWidth - 8)) + 'px';
+  toolbar.style.top = (box.top > 40 ? box.top - toolbar.offsetHeight - 4 : box.bottom + 4) + 'px';
+});
+document.addEventListener('focusout', e => {
+  // Les champs enregistrés sur « change » ne le déclenchent pas après une insertion par script.
+  if (e.target.dataset?.locEdited && !e.relatedTarget?.closest?.('#loc-toolbar')) {
+    delete e.target.dataset.locEdited;
+    e.target.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+});
+document.addEventListener('scroll', () => { const bar = document.getElementById('loc-toolbar'); if (bar) bar.style.display = 'none'; }, true);
 </script>
 </body>
 </html>
