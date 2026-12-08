@@ -4225,11 +4225,15 @@ function _dgNodeEffectiveVersion(nodeId) {
   return vers.length === 1 ? vers[0] : vers.join('→');
 }
 
+// Signal réservé : le jeu termine le niveau tout seul (même valeur que SceneSignals.LevelFinish côté Unity).
+const FINISH_SIGNAL = { id: 'sig_level_finish', label: 'Fin du niveau' };
+const _signalIcon = signalId => signalId === FINISH_SIGNAL.id ? '🏁' : '📡';
+
 // En-tête d'un nœud signal : sa fonction, c'est-à-dire le signal qu'il émet (ou un avertissement s'il n'en a pas).
 function _dgSignalTitle(nd, seqId) {
   const sig = _findSignal(_seqById(seqId)?.scene_id, nd.signal_id);
   const label = sig ? sig.label : '⚠ choisir un signal';
-  return '📡 ' + (label.length > 19 ? label.slice(0, 18) + '…' : label);
+  return _signalIcon(nd.signal_id) + ' ' + (label.length > 19 ? label.slice(0, 18) + '…' : label);
 }
 
 function _dgApplyNodeStyle(g, d, seqId) {
@@ -4240,6 +4244,7 @@ function _dgApplyNodeStyle(g, d, seqId) {
   const isSelected = d.id === _gs.selectedNodeId;
   const char = _charById(nd.speaker_id);
   const isSignal = nd.type === 'event';
+  const signalColor = nd.signal_id === FINISH_SIGNAL.id ? '#e0a82f' : '#2fb5c9';
   const effVer = _dgNodeEffectiveVersion(d.id);
   const vColor = effVer.includes('→') ? 'var(--text3)' : _dlgVersionColor(effVer);
 
@@ -4300,13 +4305,13 @@ function _dgApplyNodeStyle(g, d, seqId) {
 
     g.select('.dg-node-bg')
       .attr('height', nh).attr('y', -nh/2)
-      .attr('fill', isSignal ? '#2fb5c918' : char?.color ? char.color+'18' : 'var(--bg2)')
+      .attr('fill', isSignal ? signalColor + '18' : char?.color ? char.color+'18' : 'var(--bg2)')
       .attr('stroke', isSelected ? 'var(--accent)' : 'var(--border)')
       .attr('stroke-width', isSelected ? 3 : 1.5);
 
     g.select('.dg-speaker-bar')
       .attr('height', nh-10).attr('y', -nh/2+5)
-      .attr('fill', isSignal ? '#2fb5c9' : char?.color || '#666');
+      .attr('fill', isSignal ? signalColor : char?.color || '#666');
 
     g.select('.dg-speaker-name')
       .attr('y', -nh/2+20)
@@ -4534,6 +4539,7 @@ function _dgShowCreationPopup(screenX, screenY, cx, cy, seqId) {
   const types = [
     { type:'dialogue', label:'💬 Dialogue' },
     { type:'event',    label:'📡 Signal' },
+    { type:'event',    label:'🏁 Fin du niveau (victoire)', signal: FINISH_SIGNAL.id },
     { type:'entry',    label:'▶ Entrée' },
     { type:'exit',     label:'■ Fin' },
   ];
@@ -4541,11 +4547,11 @@ function _dgShowCreationPopup(screenX, screenY, cx, cy, seqId) {
   hdr2.className = 'dg-cpop-section';
   hdr2.textContent = 'Type de nœud';
   popup.appendChild(hdr2);
-  types.forEach(({ type, label }) => {
+  types.forEach(({ type, label, signal }) => {
     const row = document.createElement('div');
     row.className = 'dg-cpop-item';
     row.innerHTML = `<span>${label}</span>`;
-    row.onclick = () => { _dgCreateNodeAt(seqId, cx, cy, type, ''); _dgHideCreationPopup(); };
+    row.onclick = () => { _dgCreateNodeAt(seqId, cx, cy, type, '', signal); _dgHideCreationPopup(); };
     popup.appendChild(row);
   });
 
@@ -4558,7 +4564,7 @@ function _dgHideCreationPopup() {
   if (el) el.remove();
 }
 
-function _dgCreateNodeAt(seqId, x, y, type, speakerId) {
+function _dgCreateNodeAt(seqId, x, y, type, speakerId, signalId) {
   const seq = _seqById(seqId);
   if (!seq) return;
   if (!seq.nodes) seq.nodes = [];
@@ -4579,7 +4585,8 @@ function _dgCreateNodeAt(seqId, x, y, type, speakerId) {
     locale_key: _generateLocaleKey(seqId, id),
     text_fr: '', emotion: '',
     rhythm_duration_ms: 0, rhythm_syllables: 0,
-    links: [], conditions: {}, x, y
+    links: [], conditions: {}, x, y,
+    ...(signalId ? { signal_id: signalId, text_fr: FINISH_SIGNAL.label } : {})
   });
 
   if (srcNode) {
@@ -5146,6 +5153,7 @@ function ryResolve(seq, playerCount) {
 // la bande rythmo vers le jeu (« la porte de l'hélicoptère s'ouvre » ici, sur le nœud). Dans Unity, un SceneSignalRelay relie le signal
 // à des channels. Dans les données : scene.signals[] {id,label,note} et node.signal_id.
 function _findSignal(sceneId, signalId) {
+  if (signalId === FINISH_SIGNAL.id) return FINISH_SIGNAL;
   return (_findScene(sceneId)?.signals || []).find(sg => sg.id === signalId) || null;
 }
 
@@ -5157,6 +5165,7 @@ function _rySignalPickerHtml(seqId, node) {
   return `<select class="edit-select" style="font-size:11px;padding:3px 6px;max-width:210px"
       onchange="_rySignalPicked('${seqId}','${node.id}',this)">
       <option value="" ${cur ? '' : 'selected'}>— Choisir un signal —</option>
+      <option value="${FINISH_SIGNAL.id}" ${cur === FINISH_SIGNAL.id ? 'selected' : ''}>🏁 Fin du niveau (victoire)</option>
       ${signals.map(sg => `<option value="${sg.id}" ${sg.id === cur ? 'selected' : ''}>${esc(sg.label)}</option>`).join('')}
       <option value="__new__">+ Nouveau signal…</option>
     </select>`;
@@ -5371,7 +5380,7 @@ function _ryBuildBand() {
       const sig = _findSignal(seq.scene_id, c.node.signal_id);
       const label = sig?.label || c.node.text_fr || 'signal';
       return `<div class="ry-event${sig ? '' : ' ry-event-empty'}" data-i="${i}" style="left:${px(c.start)}px;height:${off + RY_STRIP_H + lanesH}px"
-          title="${esc((sig ? 'Signal : ' : '⚠ Aucun signal choisi : ') + label + ' — glisser pour le déplacer')}"><span class="ry-event-chip">📡 ${esc(label)}</span></div>`;
+          title="${esc((sig ? 'Signal : ' : '⚠ Aucun signal choisi : ') + label + ' — glisser pour le déplacer')}"><span class="ry-event-chip">${_signalIcon(c.node.signal_id)} ${esc(label)}</span></div>`;
     }
     const strip = c.lane < 0 && !c.all;
     const top = off + (c.all ? RY_STRIP_H : strip ? 0 : RY_STRIP_H + c.lane * RY_LANE_H);
