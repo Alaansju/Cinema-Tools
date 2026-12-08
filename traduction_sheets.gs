@@ -3,8 +3,7 @@
  * À coller dans un projet Google Apps Script, puis à déployer en « Application Web »
  * (exécuter en tant que : moi ; accès : tout le monde). Le mot de passe se règle dans
  * Paramètres du projet → Propriétés du script : KEY = ce que tu veux.
- * Appelé par le story editor (onglet Langues : « read » et « write »)
- * et par Cinema/Tools/traduction.py (« read » et « set », pour remplir des cases précises).
+ * Le story editor (onglet Langues) est le seul à appeler ce script.
  */
 
 const COLUMNS = ['ID', 'Scène', 'Séquence', 'Joueurs', 'Personnage', 'Contexte', 'Français', 'Ancien français', 'Anglais', 'Traduction', 'Durée (s)', 'État', 'Commentaire'];
@@ -26,7 +25,6 @@ function doPost(e) {
     const book = openBook(request.lang);
     if (request.action === 'read') return reply({ ok: true, url: book.getUrl(), rows: readRows(book) });
     if (request.action === 'write') return reply({ ok: true, url: book.getUrl(), conflicts: writeRows(book, request) });
-    if (request.action === 'set') return reply(Object.assign({ ok: true, url: book.getUrl() }, setCells(book, request.rows || [])));
     return reply({ ok: false, error: 'Action inconnue' });
   } catch (error) {
     return reply({ ok: false, error: String(error) });
@@ -78,8 +76,7 @@ function readSheet(sheet) {
   const at = name => header.indexOf(name);
   const cell = (row, name) => at(name) < 0 ? '' : row[at(name)];
   return values.filter(row => cell(row, 'ID')).map(row => ({
-    id: cell(row, 'ID'), fr: cell(row, 'Français'), text: cell(row, 'Traduction'), tab: sheet.getName(),
-    scene: cell(row, 'Scène'), seq: cell(row, 'Séquence'), speaker: cell(row, 'Personnage'), context: cell(row, 'Contexte'), en: cell(row, 'Anglais'),
+    id: cell(row, 'ID'), fr: cell(row, 'Français'), text: cell(row, 'Traduction'),
     dur: cell(row, 'Durée (s)'), status: cell(row, 'État'), note: cell(row, 'Commentaire')
   }));
 }
@@ -94,32 +91,6 @@ function safe(value) {
   return typeof value === 'string' && /^[=+\-']|^\d[\d\s.,:\/%-]*$/.test(value) ? "'" + value : value;
 }
 
-// Remplit des cases précises sans rien reconstruire. « expected » = la traduction lue auparavant :
-// si elle a changé entre-temps, la ligne n'est pas touchée.
-function setCells(book, rows) {
-  const wanted = {};
-  rows.forEach(row => { wanted[row.id] = row; });
-  const done = [], conflicts = [];
-  dataSheets(book).forEach(sheet => {
-    const values = sheet.getDataRange().getDisplayValues();
-    const header = values[0];
-    const at = name => header.indexOf(name);
-    if (at('Traduction') < 0) return;
-    for (let i = 1; i < values.length; i++) {
-      const id = values[i][at('ID')];
-      const row = Object.prototype.hasOwnProperty.call(wanted, id) ? wanted[id] : null;
-      if (!row) continue;
-      if (values[i][at('Traduction')] !== (row.expected || '')) { conflicts.push(id); continue; }
-      const put = (name, value) => { if (value !== undefined && at(name) >= 0) sheet.getRange(i + 1, at(name) + 1).setValue(safe(value)); };
-      put('Traduction', row.text);
-      put('Durée (s)', row.dur);
-      put('État', row.status);
-      put('Commentaire', row.note);
-      done.push(id);
-    }
-  });
-  return { done: done, conflicts: conflicts };
-}
 
 function writeRows(book, request) {
   const current = {};
