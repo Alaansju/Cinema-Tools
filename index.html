@@ -908,6 +908,9 @@ textarea.gp-input { resize: vertical; min-height: 44px; }
 .loc-badge.ok { color:#4a90d9; }
 .loc-badge.reviewed { color:#1d9e75; }
 .loc-pending { border-color:#e0a03a !important; color:#e0a03a !important; }
+.loc-under { margin:3px 0; padding:2px 8px; border-left:2px solid #e0a03a; color:var(--text); font-size:12px; font-weight:400; }
+.loc-under > b:first-child { color:#e0a03a; font-size:10px; margin-right:5px; }
+.loc-under.loc-none { color:var(--text3); border-left-color:var(--border); font-size:11px; }
 #loc-preview { width:auto; font-size:12px; }
 #loc-toolbar { display:none; position:fixed; z-index:900; gap:3px; padding:3px; background:var(--bg2); border:1px solid var(--border); border-radius:var(--radius); box-shadow:0 6px 18px rgba(0,0,0,.35); }
 #loc-toolbar button, #loc-toolbar select { font-size:11px; padding:2px 7px; background:var(--bg3); color:var(--text); border:1px solid var(--border); border-radius:4px; }
@@ -927,7 +930,7 @@ textarea.gp-input { resize: vertical; min-height: 44px; }
   <div class="header-right">
     <span class="unsaved-label" id="unsaved-label">Modifications non sauvegardées</span>
     <button class="btn-save" id="save-btn" onclick="saveToStorage()" title="Sauvegarder (Ctrl+S)">💾 Sauvegarder</button>
-    <select class="edit-select" id="loc-preview" onchange="locSetPreview(this.value)" title="Langue de l'aperçu (vue Rythmo et page de script). La saisie reste en français."></select>
+    <select class="edit-select" id="loc-preview" onchange="locSetPreview(this.value, true)" title="Langue de l'aperçu (scènes, dialogues, script). La saisie reste en français."></select>
     <div class="gh-status" id="gh-status" title="Statut GitHub"></div>
     <button class="btn-ghost btn-sm" id="gh-push-btn" onclick="ghPush()" title="Pousser vers GitHub" style="display:none">↑ GitHub</button>
     <button class="theme-toggle" id="theme-toggle-btn" onclick="toggleTheme()" title="Basculer dark/light mode">🌙</button>
@@ -1555,7 +1558,7 @@ function renderScenesTable() {
     if (s.id === state.selectedSceneId) tr.classList.add('selected');
     tr.innerHTML = `
       <td class="td-num">${esc(s.num)}</td>
-      <td class="td-title">${esc(s.title)}<small>${esc(s.description)}</small></td>
+      <td class="td-title">${esc(s.title)}${locUnder('scene.' + s.id + '.title', s.title)}<small>${esc(s.description)}</small></td>
       <td><span class="badge badge-type">${esc(s.type)}</span></td>
       <td class="flag-row">
         ${s.bonus  ? '<span class="badge badge-bonus">bonus</span>' : ''}
@@ -3642,6 +3645,7 @@ function _makeNodeCard(seqId, node) {
     ${_ryIsSpoken(node.type) ? _speakerChipsHtml(seqId, node) : ''}
     <textarea class="dlg-node-text" placeholder="Texte en français…"
       oninput="saveNodeField('${seqId}','${node.id}','text_fr',this.value)">${esc(node.text_fr||'')}</textarea>
+    ${locUnder(node.id, node.text_fr)}
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       <input class="dlg-node-text" style="min-height:unset;padding:4px 6px;width:140px" placeholder="Émotion" value="${esc(node.emotion||'')}"
         oninput="saveNodeField('${seqId}','${node.id}','emotion',this.value)">
@@ -3705,7 +3709,7 @@ function renderDlgTable() {
         <td style="font-size:12px">${esc(seq.label||seq.id)}</td>
         <td>${_versionBadge(node.version||'all')}</td>
         <td style="display:flex;align-items:center;gap:5px">${_charColorDot(char?.id,10)}<span style="font-size:12px">${esc(_nodeSpeakerNames(node)||char?.name||node.speaker_id||'—')}</span></td>
-        <td class="text-col" style="font-size:12px">${esc(node.text_fr||'')}</td>
+        <td class="text-col" style="font-size:12px">${esc(node.text_fr||'')}${locUnder(node.id, node.text_fr)}</td>
         <td style="font-size:11px;color:var(--text3)">${esc(node.emotion||'')}</td>
         <td style="text-align:center">${node.is_canon?'✓':''}</td>
       </tr>`).join('')}
@@ -4327,7 +4331,7 @@ function _dgApplyNodeStyle(g, d, seqId) {
     g.select('.dg-port-out').attr('cx',  NW/2 + 8).attr('display', null).attr('stroke', vColor);
   }
 
-  g.select('title').text(nd.text_fr || nd.id);
+  g.select('title').text(dlgPlain(locText(nd.id, nd.text_fr).raw) || nd.id); // info-bulle dans la langue de l'aperçu
 }
 
 function _dgSelectNode(nodeId, seqId) {
@@ -4396,6 +4400,7 @@ function _dgShowEditPanel(nodeId, seqId) {
       <button class="btn-ghost btn-sm" style="padding:2px 6px" onclick="_dgClosePanel()">✕</button>
     </div>
     <div class="dlg-nep-body">
+      ${locUnder(node.id, node.text_fr)}
       <div>
         <div class="dlg-nep-label">Type</div>
         <select class="edit-select" style="width:100%;font-size:12px"
@@ -6470,19 +6475,47 @@ function locUpdateSaveButton() {
 
 // ── Aperçu ────────────────────────────────────────────────────
 
-async function locSetPreview(lang) {
+async function locSetPreview(lang, chosen) {
   LOC.preview = lang;
   localStorage.setItem('se-loc-preview', lang);
   if (lang !== 'FR') { await locLoad('EN'); await locLoad(lang); }
   locRefreshPreview();
+  if (chosen && lang !== 'FR' && !locCount(lang))
+    toast(`Aucune traduction ${lang} dans l'éditeur : onglet Langues, « Synchroniser la feuille »`, 'error');
+}
+
+function locCount(lang) { return [...(LOC.files[lang]?.map.values() || [])].filter(e => e.text).length; }
+
+// La traduction affichée sous un texte français (vides en aperçu français).
+function locUnder(id, french) {
+  if (LOC.preview === 'FR' || !(french || '').trim()) return '';
+  const text = locText(id, french);
+  if (text.lang === 'FR') return `<div class="loc-under loc-none">${LOC.preview} : pas encore traduit</div>`;
+  return `<div class="loc-under"><b>${text.lang}</b> ${dlgHtml(text.raw)}</div>`;
 }
 
 function locRefreshPreview() {
   const select = document.getElementById('loc-preview');
-  if (select) { select.value = LOC.preview; select.classList.toggle('loc-pending', LOC.preview !== 'FR'); }
+  if (select) {
+    [...select.options].forEach(o => {
+      const name = o.value === 'FR' ? 'Français' : LOC_LANGS.find(l => l[0] === o.value)[1];
+      o.textContent = `Aperçu : ${name}` + (o.value === LOC.preview && o.value !== 'FR' ? ` (${locCount(o.value)} textes)` : '');
+    });
+    select.value = LOC.preview;
+    select.classList.toggle('loc-pending', LOC.preview !== 'FR');
+  }
   if (!state.data) return;
-  if (state.activeTab === 'dialogues' && document.getElementById('ry-band')) { _ryBuildBand(); _ryBuildCueTable(); }
+  renderScenesTable(); // même masqué : revenir sur l'onglet ne le reconstruit pas
   if (state.activeTab === 'script') renderScript();
+  if (state.activeTab === 'lang') renderLang();
+  if (state.activeTab !== 'dialogues') return;
+  if (state.dlgView === 'rythmo') {
+    if (document.getElementById('ry-band')) { _ryBuildBand(); _ryBuildCueTable(); }
+  } else if (state.dlgView === 'graph') {
+    // Sans reconstruire le graphe : le zoom et la position restent.
+    if (state.selectedSeqId) _dgRefreshGraph(state.selectedSeqId);
+    if (_gs.selectedNodeId) _dgShowEditPanel(_gs.selectedNodeId, state.selectedSeqId);
+  } else renderDialogues();
 }
 
 function locBoot() {
@@ -6654,7 +6687,7 @@ async function renderLang() {
       <label title="Millisecondes par caractère : le rythme de cette langue sur la bande">Rythme <input class="edit-input loc-dur" data-opt="rate" type="number" min="20" value="${locMsPerChar(lang)}"> ms/car.</label>
       <label>Langage <select class="edit-select" data-opt="swear">${[['soft', 'Adouci'], ['raw', 'Cru'], ['bleep', 'Masqué']]
         .map(o => `<option value="${o[0]}"${LOC.swear === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></label>
-      <button class="btn-ghost btn-sm" data-act="preview" title="Voir la rythmo et le script dans cette langue">👁 Aperçu en ${esc(lang)}</button>
+      <button class="btn-ghost btn-sm" data-act="preview" title="Voir les scènes, les dialogues et le script dans cette langue">👁 Aperçu en ${esc(lang)}</button>
       <button class="btn-ghost btn-sm" data-act="names" title="Remplace les noms écrits en clair par {nom}, pour qu'ils changent selon la langue">Noms → {jetons}</button>
     </div>
     ${file.failed ? '<p class="loc-warn">⚠ Le fichier de cette langue n\'a pas pu être lu : rien ne sera envoyé.</p>' : ''}
@@ -6678,7 +6711,7 @@ function locInitTab() {
     else if (act === 'syncall') locSyncMany(LOC_LANGS.map(l => l[0]));
     else if (act === 'settings') locShowSettings();
     else if (act === 'save') locSaveNow();
-    else if (act === 'preview') locSetPreview(LOC.lang).then(() => toast(`Aperçu en ${LOC.lang} : onglets Dialogues (vue Rythmo) et Script`, 'success'));
+    else if (act === 'preview') locSetPreview(LOC.lang).then(() => toast(`Aperçu en ${LOC.lang} : visible dans Scènes, Dialogues et Script`, 'success'));
     else if (act === 'names') locConvertNames();
     else if (e.target.dataset.loc === 'keep') {
       const row = root._rows.get(e.target.closest('tr').dataset.id);
@@ -6806,7 +6839,7 @@ async function locSyncMany(langs) {
     if (report.length) alert(report.join('\n') + '\n\nArrêt : ' + e.message);
   }
   LOC.busy = false;
-  if (state.activeTab === 'lang') renderLang();
+  locRefreshPreview(); // la page affichée montre ce qui vient d'arriver
 }
 
 // Fusion à trois : « base » = la valeur lors de la dernière synchro. La feuille l'emporte si le traducteur a changé sa case ;
