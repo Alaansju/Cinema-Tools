@@ -2423,6 +2423,7 @@ async function ghPull() {
     loadData(json);
     try { localStorage.setItem('se-story-data', JSON.stringify(json)); } catch (e) { /* quota : GitHub reste la source */ }
     _shrinkAllCharImages();
+    await locForget();
     ghSetStatus('ok');
     if (statusEl) statusEl.textContent = '✓ Données chargées depuis GitHub';
     closeGhSettings();
@@ -6436,6 +6437,25 @@ function locDirty(lang) {
 }
 
 function locDirtyLangs() { return Object.keys(LOC.files).filter(l => LOC.files[l].dirty); }
+
+// Oublie les traductions gardées par le navigateur : elles seront relues sur GitHub.
+async function locForget() {
+  const codes = LOC_LANGS.map(l => l[0]);
+  const pending = codes.filter(code => {
+    if (LOC.files[code]?.dirty) return true;
+    try { return !!JSON.parse(localStorage.getItem('se-loc-file-' + code) || 'null')?.dirty; } catch (e) { return false; }
+  });
+  const drop = !pending.length || confirm(
+    `Des traductions modifiées ici n'ont pas été envoyées (${pending.join(', ')}).
+Les remplacer par celles de GitHub ?`);
+  codes.filter(code => drop || !pending.includes(code)).forEach(code => {
+    localStorage.removeItem('se-loc-file-' + code);
+    delete LOC.files[code];
+    delete LOC.loading[code];
+  });
+  locUpdateSaveButton();
+  await locSetPreview(LOC.preview);
+}
 
 async function locPush() {
   const langs = locDirtyLangs();
