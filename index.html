@@ -712,6 +712,7 @@ textarea.gp-input { resize: vertical; min-height: 44px; }
 .ry-cue.ry-style-chuchote { font-style:italic; font-weight:400; opacity:.75; }
 .ry-cue.ry-style-chante { font-style:italic; letter-spacing:.06em; }
 .ry-cue.ry-style-pense { font-weight:400; opacity:.85; border-left-style:dotted; }
+.ry-cue.ry-style-italique { font-style:italic; }
 .ry-event { position:absolute; top:0; width:0; border-left:1px dashed #2fb5c9; z-index:3; }
 .ry-event-chip { position:absolute; top:2px; left:0; height:16px; line-height:16px; box-sizing:border-box; padding:0 9px 0 7px; border-radius:0 11px 11px 0; background:#2fb5c9; color:#fff; font-size:11px; font-weight:700; white-space:nowrap; max-width:240px; overflow:hidden; text-overflow:ellipsis; cursor:grab; user-select:none; }
 .ry-event.ry-event-empty { border-left-color:var(--warning); }
@@ -4975,7 +4976,7 @@ function saveNodeField(seqId, nodeId, field, value) {
 const RY_NODE_TYPES = ['dialogue','instruction','action','event','entry','exit'];
 // Le nœud « event » est affiché « signal » : il déclenche quelque chose dans le jeu (porte qui s'ouvre…). Le type stocké reste « event ».
 function _ryTypeLabel(t) { return t === 'event' ? 'signal' : t; }
-const RY_STYLES     = ['normal','cri','chuchote','chante','pense'];
+const RY_STYLES     = ['normal','cri','chuchote','chante','pense','italique'];
 const RY_TRIGGERS   = [['manual','Manuel (test / code)'],['scene_start','Début de la scène'],['action','Action de la scène'],
                        ['checklist_item','Élément de checklist validé'],['checklist_done','Checklist terminée']];
 const RY_REPEAT     = [['once','Une seule fois'],['always','À chaque fois'],['once_per_player','Une fois par joueur'],['once_per_life','Une fois par vie (rejouée après une mort de groupe)']];
