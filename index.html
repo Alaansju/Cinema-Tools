@@ -5263,6 +5263,10 @@ function renderDlgRythmo(seqId) {
       <span class="ry-label">Répétition</span>
       <select class="edit-select" style="font-size:12px;padding:4px 8px" onchange="_rySaveSeq('${seqId}','repeat',this.value)">${opt(RY_REPEAT, seq.repeat || 'once')}</select>
       <div class="sep"></div>
+      <span class="ry-label" title="Plusieurs séquences de même déclencheur et de même groupe forment une liste : UNE seule se joue, tirée au sort parmi celles dont les comédiens sont présents. Vide = toujours jouée.">Tirage au sort</span>
+      <input class="edit-select" list="ry-groups" placeholder="(aucun groupe)" style="font-size:12px;padding:4px 8px;width:130px" value="${esc(seq.random_group || '')}" onchange="_rySaveSeq('${seqId}','random_group',this.value.trim())">
+      <datalist id="ry-groups">${[...new Set(_dlgSeqs().map(q => q.random_group).filter(Boolean))].map(g => `<option value="${esc(g)}">`).join('')}</datalist>
+      <div class="sep"></div>
       <span class="ry-label">Pendant la séquence</span>
       <select class="edit-select" style="font-size:12px;padding:4px 8px" onchange="_rySaveSeq('${seqId}','gameplay',this.value)">${opt(RY_GAMEPLAY, seq.gameplay || 'continue')}</select>
     </div>
