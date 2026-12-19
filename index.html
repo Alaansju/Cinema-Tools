@@ -6332,6 +6332,8 @@ const CREW_MOMENTS = [
   { id: 'rescue_saved',  group: 'voice', label: 'Sauvé', help: 'Le secouriste, sauvetage réussi.' },
   { id: 'rescue_failed', group: 'voice', label: 'Trop tard', help: 'Le secouriste, sauvetage raté.' },
   { id: 'splash',        group: 'voice', label: 'Cri du public', help: '« Scenemates !!! » au lancement du jeu. Sans prise d\'un joueur, c\'est le son d\'origine.' },
+  { id: 'wrap_success',  group: 'voice', label: 'Fin de scène', help: 'Niveau réussi : « Coupez ! », le clap, « C\'est dans la boîte ! », puis le public et le rapport.' },
+  { id: 'wrap_fail',     group: 'voice', label: 'Fin de scène ratée', help: 'Scène à refaire : « Coupez ! », avant le rapport.' },
   { id: 'word_start',    group: 'text',  label: 'Avant le niveau', help: 'Mot du réalisateur sur l\'écran de début. Il parle du tournage précédent de la scène.' },
   { id: 'end_success',   group: 'text',  label: 'Fin réussie', help: 'Mot du réalisateur sur le rapport de tournage.' },
   { id: 'end_fail',      group: 'text',  label: 'Fin ratée', help: 'Mot du réalisateur quand la scène est à refaire.' }
@@ -6356,7 +6358,7 @@ function crewNode(id) { return crewMoment()?.nodes.find(n => n.id === id); }
 function crewUid(prefix) { return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 
 function crewStats() {
-  if (CREW.moment.startsWith('take_')) return ['take', 'scene'];
+  if (CREW.moment.startsWith('take_') || CREW.moment.startsWith('wrap_')) return ['take', 'scene'];
   if (CREW.moment === 'word_start') return ['take', 'faints', 'hits', 'rescues'];
   if (CREW.moment.startsWith('end_')) return ['faints', 'hits', 'hitsTaken', 'rescues', 'trophies', 'missing', 'record', 'take', 'players'];
   return [];
@@ -6416,7 +6418,7 @@ function crewDrawList() {
     <div class="crew-actions">
       <button class="btn-ghost btn-sm" data-add="lines">+ Répliques</button>
       ${crewStats().length ? '<button class="btn-ghost btn-sm" data-add="condition">+ Condition</button>' : ''}
-      ${CREW.moment.startsWith('take_') ? '<button class="btn-ghost btn-sm" data-add="event">+ Événement</button>' : ''}
+      ${/^(take|wrap)_/.test(CREW.moment) ? '<button class="btn-ghost btn-sm" data-add="event">+ Événement</button>' : ''}
       <span class="crew-tip">Tirer un point rond vers un nœud pour relier · cliquer un lien pour l'enlever</span>
     </div>`;
 }
@@ -6591,7 +6593,7 @@ function crewAddNode(type) {
 
 function crewNewBlock() {
   const text = crewDef().group === 'text';
-  const member = text || CREW.moment.startsWith('take_') ? 'director' : CREW.moment === 'splash' ? 'audience' : 'rescuer';
+  const member = text || /^(take|wrap)_/.test(CREW.moment) ? 'director' : CREW.moment === 'splash' ? 'audience' : 'rescuer';
   const block = { id: crewUid('block'), label: 'Nouveau bloc', member, pick: 'random', lines: [{ id: crewUid('line'), n: 0, fr: '' }] };
   crewData().blocks.push(block);
   return block;
