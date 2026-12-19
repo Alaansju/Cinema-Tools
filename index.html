@@ -921,6 +921,47 @@ textarea.gp-input { resize: vertical; min-height: 44px; }
 .fx-chante { font-style:italic; display:inline-block; animation:fx-wave 1.1s ease-in-out infinite alternate; }
 @keyframes fx-shake { 25% { transform:translate(.6px,-.6px); } 50% { transform:translate(-.6px,.4px); } 75% { transform:translate(.4px,.6px); } }
 @keyframes fx-wave { from { transform:translateY(-1.5px); } to { transform:translateY(1.5px); } }
+
+/* ── Équipe de tournage ── */
+.crew-layout { display: flex; flex: 1; min-height: 0; }
+.crew-list { width: 210px; flex-shrink: 0; overflow-y: auto; border-right: 1px solid var(--border); padding: 8px; display: flex; flex-direction: column; gap: 2px; }
+.crew-section { font-size: 10px; text-transform: uppercase; color: var(--text3); padding: 10px 4px 4px; }
+.crew-moment { background: transparent; border: 0; color: var(--text2); text-align: left; padding: 6px 8px; border-radius: var(--radius); cursor: pointer; font-size: 13px; }
+.crew-moment:hover { background: var(--bg3); color: var(--text); }
+.crew-moment.active { background: var(--accent2); color: #fff; }
+.crew-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.crew-toolbar { border-bottom: 1px solid var(--border); padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; }
+.crew-help { font-size: 12px; color: var(--text2); }
+.crew-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.crew-tip { font-size: 11px; color: var(--text3); }
+.crew-scroll { flex: 1; overflow: auto; background: var(--bg); }
+.crew-canvas { position: relative; user-select: none; }
+.crew-links { position: absolute; left: 0; top: 0; }
+.crew-link { fill: none; stroke-width: 2; }
+.crew-hit { fill: none; stroke: transparent; stroke-width: 14; cursor: pointer; }
+.crew-hit:hover { stroke: var(--danger); opacity: .35; }
+.crew-node { position: absolute; width: 200px; min-height: 36px; background: var(--bg2); border: 1px solid; border-left-width: 4px; border-radius: var(--radius); padding: 6px 10px 8px; cursor: grab; font-size: 12px; }
+.crew-node.selected { box-shadow: 0 0 0 2px var(--accent); }
+.crew-head { font-weight: 600; margin-bottom: 4px; }
+.crew-head small { font-weight: 400; color: var(--text2); }
+.crew-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+.crew-more { font-size: 11px; color: var(--text3); }
+.crew-cond { margin-bottom: 6px; }
+.crew-yes, .crew-no { font-size: 10px; color: var(--text3); }
+.crew-yes { float: right; }
+.crew-port { position: absolute; width: 13px; height: 13px; border-radius: 50%; background: var(--bg2); border: 2px solid var(--accent); cursor: crosshair; }
+.crew-port-next { right: -8px; top: 9px; }
+.crew-port-yes { right: -8px; top: calc(50% - 7px); border-color: var(--success); }
+.crew-port-no { left: calc(50% - 7px); bottom: -8px; border-color: var(--text3); }
+.crew-panel { width: 320px; flex-shrink: 0; overflow-y: auto; border-left: 1px solid var(--border); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.crew-panel > * { flex-shrink: 0; }
+.crew-field { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--text2); }
+.crew-note { font-size: 11px; color: var(--text3); }
+.crew-phrase { display: flex; gap: 4px; align-items: flex-start; flex-wrap: wrap; }
+.crew-phrase textarea { flex: 1; min-width: 0; resize: vertical; }
+.crew-num { width: 48px; }
+.crew-danger { color: var(--danger); align-self: flex-start; }
+.crew-empty { padding: 40px; color: var(--text2); line-height: 1.8; }
 </style>
 </head>
 <body>
@@ -951,6 +992,7 @@ textarea.gp-input { resize: vertical; min-height: 44px; }
   <button class="tab-btn" data-tab="characters">Personnages</button>
   <button class="tab-btn" data-tab="dialogues">💬 Dialogues</button>
   <button class="tab-btn" data-tab="script">📜 Script</button>
+  <button class="tab-btn" data-tab="crew" id="tab-btn-crew" style="display:none">🎬 Équipe</button>
   <button class="tab-btn" data-tab="lang">🌍 Langues</button>
   <button class="tab-btn" data-tab="notes">📝 Notes</button>
 </nav>
@@ -1173,6 +1215,8 @@ textarea.gp-input { resize: vertical; min-height: 44px; }
   <div class="tab-content" id="tab-script"></div>
 
   <div class="tab-content" id="tab-lang"></div>
+
+  <div class="tab-content" id="tab-crew"></div>
 
   <div class="tab-content" id="tab-notes">
     <div class="notes-layout">
@@ -1500,6 +1544,10 @@ function renderAll() {
   if (state.activeTab === 'dialogues') renderDialogues();
   if (state.activeTab === 'script')    renderScript();
   if (state.activeTab === 'lang')      renderLang();
+  // L'onglet Équipe n'existe que dans La Réalité.
+  const inRealite = state.currentFilmId === 'realite';
+  document.getElementById('tab-btn-crew').style.display = inRealite ? '' : 'none';
+  if (state.activeTab === 'crew') { if (inRealite) renderCrew(); else switchTab('scenes'); }
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -1517,6 +1565,7 @@ function switchTab(tab) {
   if (tab === 'dialogues') renderDialogues();
   if (tab === 'script')    renderScript();
   if (tab === 'lang')      renderLang();
+  if (tab === 'crew')      renderCrew();
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -6270,6 +6319,403 @@ function exportDialogueCSV() {
   toast(`Export CSV : ${rows.length - 1} répliques`, 'success');
 }
 // ═══════════════════════════════════════════════════════════════
+// ÉQUIPE DE TOURNAGE (film « La Réalité »)
+// film.crew = { blocks: [{id,label,member,pick,lines:[{id,n,fr}]}], moments: [{id,nodes:[…]}] }
+// Un graphe par moment du jeu ; les blocs de phrases sont partagés entre graphes.
+// Unity lit la même chose (CrewGraph.cs) : moments, statistiques et types de nœuds sont à modifier des deux côtés.
+// ═══════════════════════════════════════════════════════════════
+const CREW_MOMENTS = [
+  { id: 'take_sheet',    group: 'voice', label: 'Écran de début', help: 'Annonce d\'une scène histoire, derrière l\'écran de script. Projecteurs : le fond s\'éclaire. Caméra : le niveau se dévoile. Clap : les joueurs prennent la main.' },
+  { id: 'take_level',    group: 'voice', label: 'Début de niveau', help: 'Niveau lancé sans écran de début (niveau suivant, partie personnalisée).' },
+  { id: 'take_retake',   group: 'voice', label: 'Reprise', help: 'Tout le monde était évanoui : nouvelle prise.' },
+  { id: 'rescue_save',   group: 'voice', label: 'Quelqu\'un à sauver', help: 'Le secouriste, quand un joueur est à secourir.' },
+  { id: 'rescue_saved',  group: 'voice', label: 'Sauvé', help: 'Le secouriste, sauvetage réussi.' },
+  { id: 'rescue_failed', group: 'voice', label: 'Trop tard', help: 'Le secouriste, sauvetage raté.' },
+  { id: 'splash',        group: 'voice', label: 'Cri du public', help: '« Scenemates !!! » au lancement du jeu. Sans prise d\'un joueur, c\'est le son d\'origine.' },
+  { id: 'word_start',    group: 'text',  label: 'Avant le niveau', help: 'Mot du réalisateur sur l\'écran de début. Il parle du tournage précédent de la scène.' },
+  { id: 'end_success',   group: 'text',  label: 'Fin réussie', help: 'Mot du réalisateur sur le rapport de tournage.' },
+  { id: 'end_fail',      group: 'text',  label: 'Fin ratée', help: 'Mot du réalisateur quand la scène est à refaire.' }
+];
+const CREW_MEMBERS = { clapman: 'Clapman', director: 'Réalisateur', rescuer: 'Secouriste', audience: 'Public' };
+const CREW_COLORS = { clapman: '#e0a052', director: '#7b6ef6', rescuer: '#e05252', audience: '#52c97b' };
+const CREW_PICKS = { random: 'au hasard', scene: 'selon le n° de scène', take: 'selon le n° de prise', role: 'selon le rôle à sauver' };
+const CREW_EVENTS = { lights: '💡 Projecteurs', camera: '🎥 Caméra', clap: '🎬 Clap' };
+const CREW_STATS = {
+  take: 'Numéro de la prise', scene: 'Numéro de scène', faints: 'Évanouissements (le plus)', hits: 'Coups donnés (le plus)',
+  hitsTaken: 'Coups reçus (le plus)', rescues: 'Sauvetages (le plus)', trophies: 'Oscars trouvés', missing: 'Oscars manqués',
+  record: 'Record battu (1 = oui)', players: 'Nombre de joueurs'
+};
+const CREW_VARS = ['joueur', 'nombre', 'role'];
+const CREW = { moment: 'take_sheet', node: null, drag: null, bound: false };
+
+function crewData() { return (state.data?.films || []).find(f => f.id === 'realite')?.crew; }
+function crewMoment(id = CREW.moment) { return crewData()?.moments.find(m => m.id === id); }
+function crewDef(id = CREW.moment) { return CREW_MOMENTS.find(m => m.id === id); }
+function crewBlock(id) { return crewData()?.blocks.find(b => b.id === id); }
+function crewNode(id) { return crewMoment()?.nodes.find(n => n.id === id); }
+function crewUid(prefix) { return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+function crewStats() {
+  if (CREW.moment.startsWith('take_')) return ['take', 'scene'];
+  if (CREW.moment === 'word_start') return ['take', 'faints', 'hits', 'rescues'];
+  if (CREW.moment.startsWith('end_')) return ['faints', 'hits', 'hitsTaken', 'rescues', 'trophies', 'missing', 'record', 'take', 'players'];
+  return [];
+}
+
+// Les moments où un bloc est utilisé.
+function crewBlockUses(blockId) {
+  return crewData().moments.filter(m => m.nodes.some(n => n.type === 'lines' && n.block === blockId)).map(m => crewDef(m.id)?.label || m.id);
+}
+// Un bloc « à voix » ne peut pas servir de texte à l'écran, et inversement.
+function crewBlockFits(block, group) {
+  const groups = crewData().moments.filter(m => m.nodes.some(n => n.block === block.id)).map(m => crewDef(m.id)?.group);
+  if (group === 'text') return block.member === 'director' && !groups.includes('voice');
+  return !groups.includes('text');
+}
+
+function crewChanged(panel = true) {
+  markModified();
+  crewDrawList();
+  crewDrawCanvas();
+  if (panel) crewDrawPanel();
+}
+
+function renderCrew() {
+  const root = document.getElementById('tab-crew');
+  if (!root || !state.data) return;
+  if (!crewData()) {
+    root.innerHTML = '<div class="crew-empty">Aucune donnée d\'équipe dans ce fichier.<br>Envoie story_data.json sur GitHub (commit + push), puis recharge-le ici : ⚙ GitHub › Charger.</div>';
+    return;
+  }
+  if (!root.querySelector('.crew-layout')) {
+    root.innerHTML = `<div class="crew-layout">
+      <div class="crew-list" id="crew-list"></div>
+      <div class="crew-main">
+        <div class="crew-toolbar" id="crew-toolbar"></div>
+        <div class="crew-scroll" id="crew-scroll"><div class="crew-canvas" id="crew-canvas"></div></div>
+      </div>
+      <div class="crew-panel" id="crew-panel"></div>
+    </div>`;
+  }
+  crewBind();
+  crewDrawList();
+  crewDrawCanvas();
+  crewDrawPanel();
+}
+
+function crewDrawList() {
+  const list = document.getElementById('crew-list');
+  if (!list) return;
+  const section = (group, title) => `<div class="crew-section">${title}</div>` + CREW_MOMENTS.filter(m => m.group === group)
+    .map(m => `<button class="crew-moment ${m.id === CREW.moment ? 'active' : ''}" data-moment="${m.id}">${esc(m.label)}</button>`).join('');
+  list.innerHTML = section('voice', 'Annonces (voix)') + section('text', 'Mots du réalisateur (texte)');
+
+  const def = crewDef();
+  document.getElementById('crew-toolbar').innerHTML = `
+    <div class="crew-help"><b>${esc(def.label)}</b> — ${esc(def.help)}</div>
+    <div class="crew-actions">
+      <button class="btn-ghost btn-sm" data-add="lines">+ Répliques</button>
+      ${crewStats().length ? '<button class="btn-ghost btn-sm" data-add="condition">+ Condition</button>' : ''}
+      ${CREW.moment.startsWith('take_') ? '<button class="btn-ghost btn-sm" data-add="event">+ Événement</button>' : ''}
+      <span class="crew-tip">Tirer un point rond vers un nœud pour relier · cliquer un lien pour l'enlever</span>
+    </div>`;
+}
+
+function crewCard(node) {
+  const port = (kind, label) => `<span class="crew-port crew-port-${kind}" data-port="${kind}" title="${label}"></span>`;
+  let head = '', body = '', color = 'var(--border)', ports = port('next', 'Suite');
+  if (node.type === 'start') {
+    head = '▶ Départ';
+    color = 'var(--success)';
+  } else if (node.type === 'condition') {
+    head = 'Si';
+    body = `<div class="crew-cond">${esc(CREW_STATS[node.stat] || node.stat)} ${node.op === '<=' ? '≤' : node.op === '=' ? '=' : '≥'} ${node.value}</div>
+      <span class="crew-yes">oui →</span><span class="crew-no">non ↓</span>`;
+    color = 'var(--warning)';
+    ports = port('yes', 'Oui') + port('no', 'Non');
+  } else if (node.type === 'event') {
+    head = CREW_EVENTS[node.event] || node.event;
+    color = 'var(--text3)';
+  } else {
+    const block = crewBlock(node.block);
+    if (!block) { head = 'Bloc introuvable'; color = 'var(--danger)'; }
+    else {
+      color = CREW_COLORS[block.member] || 'var(--border)';
+      head = `${esc(CREW_MEMBERS[block.member] || block.member)} <small>${esc(block.label)}</small>`;
+      const shown = block.lines.slice(0, 3).map(l => `<div class="crew-line">${esc(locText('crew.' + l.id, l.fr).raw)}</div>`).join('');
+      const more = block.lines.length > 3 ? `<div class="crew-more">+ ${block.lines.length - 3} autres</div>` : '';
+      const pick = block.lines.length > 1 ? `<div class="crew-more">${CREW_PICKS[block.pick] || ''}</div>` : '';
+      body = shown + more + pick;
+    }
+  }
+  return `<div class="crew-node ${node.id === CREW.node ? 'selected' : ''}" data-node="${node.id}" style="left:${node.x}px;top:${node.y}px;border-color:${color}">
+    <div class="crew-head">${head}</div>${body}${ports}</div>`;
+}
+
+function crewDrawCanvas() {
+  const canvas = document.getElementById('crew-canvas');
+  const moment = crewMoment();
+  if (!canvas) return;
+  if (!moment) { canvas.innerHTML = ''; return; }
+  const width = Math.max(1100, ...moment.nodes.map(n => n.x + 320));
+  const height = Math.max(700, ...moment.nodes.map(n => n.y + 240));
+  canvas.style.width = width + 'px';
+  canvas.style.height = height + 'px';
+  canvas.innerHTML = `<svg class="crew-links" width="${width}" height="${height}"></svg>` + moment.nodes.map(crewCard).join('');
+  crewDrawLinks();
+}
+
+function crewPortPos(el, kind) {
+  if (kind === 'no') return [el.offsetLeft + el.offsetWidth / 2, el.offsetTop + el.offsetHeight];
+  return [el.offsetLeft + el.offsetWidth, el.offsetTop + (kind === 'yes' ? el.offsetHeight / 2 : 16)];
+}
+
+function crewCurve(x1, y1, x2, y2, fromBottom, toTop) {
+  const c1 = fromBottom ? [x1, y1 + 50] : [x1 + 60, y1];
+  const c2 = toTop ? [x2, y2 - 50] : [x2 - 60, y2];
+  return `M${x1},${y1} C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${x2},${y2}`;
+}
+
+function crewDrawLinks(temp) {
+  const canvas = document.getElementById('crew-canvas');
+  const svg = canvas?.querySelector('.crew-links');
+  if (!svg) return;
+  const el = id => canvas.querySelector(`[data-node="${id}"]`);
+  let out = '';
+  crewMoment().nodes.forEach(node => {
+    ['next', 'yes', 'no'].forEach(kind => {
+      const from = el(node.id), to = node[kind] && el(node[kind]);
+      if (!from || !to) return;
+      const [x1, y1] = crewPortPos(from, kind);
+      const toTop = to.offsetLeft < x1 + 10; // cible à gauche ou dessous : on entre par le haut
+      const x2 = toTop ? to.offsetLeft + to.offsetWidth / 2 : to.offsetLeft;
+      const y2 = toTop ? to.offsetTop : to.offsetTop + 16;
+      const d = crewCurve(x1, y1, x2, y2, kind === 'no', toTop);
+      const color = kind === 'yes' ? 'var(--success)' : kind === 'no' ? 'var(--text3)' : 'var(--accent)';
+      out += `<path class="crew-link" d="${d}" stroke="${color}"></path><path class="crew-hit" d="${d}" data-from="${node.id}" data-kind="${kind}"></path>
+        <circle cx="${x2}" cy="${y2}" r="4" fill="${color}"></circle>`;
+    });
+  });
+  if (temp) out += `<path class="crew-link" d="${crewCurve(...temp, false, false)}" stroke="var(--accent)" stroke-dasharray="5 4"></path>`;
+  svg.innerHTML = out;
+}
+
+// Vrai si « from » mène (directement ou non) à « target » : sert à refuser les boucles.
+function crewReaches(from, target, seen = new Set()) {
+  if (from === target) return true;
+  if (!from || seen.has(from)) return false;
+  seen.add(from);
+  const node = crewNode(from);
+  return !!node && ['next', 'yes', 'no'].some(k => crewReaches(node[k], target, seen));
+}
+
+function crewBind() {
+  const root = document.getElementById('tab-crew');
+  if (CREW.bound) return;
+  CREW.bound = true;
+
+  root.addEventListener('click', e => {
+    const moment = e.target.closest('[data-moment]');
+    if (moment) { CREW.moment = moment.dataset.moment; CREW.node = null; crewDrawList(); crewDrawCanvas(); crewDrawPanel(); return; }
+    const add = e.target.closest('[data-add]');
+    if (add) { crewAddNode(add.dataset.add); return; }
+    const link = e.target.closest('.crew-hit');
+    if (link) { delete crewNode(link.dataset.from)[link.dataset.kind]; crewChanged(); return; }
+    const action = e.target.closest('[data-action]');
+    if (action) crewAction(action.dataset.action, action.dataset.line);
+  });
+
+  root.addEventListener('mousedown', e => {
+    const card = e.target.closest('.crew-node');
+    if (!card || e.button !== 0) return;
+    e.preventDefault();
+    document.activeElement?.blur();
+    const node = crewNode(card.dataset.node);
+    const port = e.target.closest('[data-port]');
+    CREW.drag = port
+      ? { kind: port.dataset.port, node, start: crewPortPos(card, port.dataset.port) }
+      : { node, card, dx: e.clientX - node.x, dy: e.clientY - node.y, sx: e.clientX, sy: e.clientY, moved: false };
+  });
+
+  window.addEventListener('mousemove', e => {
+    const drag = CREW.drag;
+    if (!drag) return;
+    if (drag.kind) {
+      const box = document.getElementById('crew-canvas').getBoundingClientRect();
+      crewDrawLinks([...drag.start, e.clientX - box.left, e.clientY - box.top]);
+      return;
+    }
+    if (!drag.moved && Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) < 4) return;
+    drag.moved = true;
+    drag.node.x = Math.max(0, Math.round((e.clientX - drag.dx) / 10) * 10);
+    drag.node.y = Math.max(0, Math.round((e.clientY - drag.dy) / 10) * 10);
+    drag.card.style.left = drag.node.x + 'px';
+    drag.card.style.top = drag.node.y + 'px';
+    crewDrawLinks();
+  });
+
+  window.addEventListener('mouseup', e => {
+    const drag = CREW.drag;
+    if (!drag) return;
+    CREW.drag = null;
+    if (drag.kind) {
+      const target = e.target.closest?.('.crew-node')?.dataset.node;
+      const node = target && crewNode(target);
+      if (node && node.type !== 'start' && node !== drag.node) {
+        if (crewReaches(target, drag.node.id)) toast('Ce lien ferait une boucle', 'error');
+        else { drag.node[drag.kind] = target; crewChanged(); return; }
+      }
+      crewDrawLinks();
+      return;
+    }
+    if (drag.moved) { markModified(); crewDrawCanvas(); }
+    else { CREW.node = drag.node.id; crewDrawCanvas(); crewDrawPanel(); }
+  });
+
+  root.addEventListener('input', e => crewInput(e.target, false));
+  root.addEventListener('change', e => crewInput(e.target, true));
+}
+
+function crewAddNode(type) {
+  const moment = crewMoment();
+  const scroll = document.getElementById('crew-scroll');
+  const node = { id: crewUid('node'), type, x: Math.round(scroll.scrollLeft / 10) * 10 + 320, y: Math.round(scroll.scrollTop / 10) * 10 + 60 };
+  while (moment.nodes.some(n => Math.abs(n.x - node.x) < 40 && Math.abs(n.y - node.y) < 40)) node.y += 130;
+  if (type === 'condition') { node.stat = crewStats()[0]; node.op = '>='; node.value = 1; }
+  if (type === 'event') node.event = 'clap';
+  if (type === 'lines') node.block = crewNewBlock().id;
+  moment.nodes.push(node);
+  CREW.node = node.id;
+  crewChanged();
+}
+
+function crewNewBlock() {
+  const text = crewDef().group === 'text';
+  const member = text || CREW.moment.startsWith('take_') ? 'director' : CREW.moment === 'splash' ? 'audience' : 'rescuer';
+  const block = { id: crewUid('block'), label: 'Nouveau bloc', member, pick: 'random', lines: [{ id: crewUid('line'), n: 0, fr: '' }] };
+  crewData().blocks.push(block);
+  return block;
+}
+
+function crewDrawPanel() {
+  const panel = document.getElementById('crew-panel');
+  if (!panel) return;
+  const node = CREW.node && crewNode(CREW.node);
+  if (!node) {
+    panel.innerHTML = `<p class="crew-note">Clique un nœud pour le modifier.</p>
+      <p class="crew-note">Les conditions sont testées dans l'ordre du graphe : la première vraie l'emporte.</p>
+      <p class="crew-note">Dans un bloc « au hasard », une seule phrase est tirée. Si un joueur n'en a doublé qu'une partie, le tirage se fait parmi celles-là.</p>`;
+    return;
+  }
+  const option = (value, label, current) => `<option value="${esc(value)}" ${value === current ? 'selected' : ''}>${esc(label)}</option>`;
+  const field = (label, control) => `<label class="crew-field"><span>${label}</span>${control}</label>`;
+  const remove = node.type === 'start' ? '' : '<button class="btn-ghost btn-sm crew-danger" data-action="del-node">🗑 Retirer ce nœud</button>';
+
+  if (node.type === 'start') { panel.innerHTML = '<p class="crew-note">Le graphe commence ici.</p>'; return; }
+  if (node.type === 'condition') {
+    panel.innerHTML = field('Si', `<select class="edit-select" data-field="stat">${crewStats().map(s => option(s, CREW_STATS[s], node.stat)).join('')}</select>`)
+      + field('est', `<select class="edit-select" data-field="op">${option('>=', 'au moins', node.op)}${option('<=', 'au plus', node.op)}${option('=', 'exactement', node.op)}</select>`)
+      + field('Valeur', `<input class="edit-input" type="number" min="0" data-field="value" value="${node.value}">`)
+      + remove;
+    return;
+  }
+  if (node.type === 'event') {
+    panel.innerHTML = field('Événement', `<select class="edit-select" data-field="event">${Object.entries(CREW_EVENTS).map(([k, v]) => option(k, v, node.event)).join('')}</select>`) + remove;
+    return;
+  }
+
+  const def = crewDef(), text = def.group === 'text';
+  const block = crewBlock(node.block);
+  const choices = crewData().blocks.filter(b => b.id === node.block || crewBlockFits(b, def.group));
+  let html = field('Bloc', `<select class="edit-select" data-field="block">${choices.map(b => option(b.id, `${CREW_MEMBERS[b.member]} · ${b.label}`, node.block)).join('')}</select>`)
+    + '<button class="btn-ghost btn-sm" data-action="new-block">+ Nouveau bloc</button>';
+  if (block) {
+    const uses = crewBlockUses(block.id);
+    if (uses.length > 1) html += `<p class="crew-note">Bloc partagé : ${esc(uses.join(', '))}. Le modifier le change partout.</p>`;
+    html += field('Nom du bloc', `<input class="edit-input" data-block="label" value="${esc(block.label)}">`);
+    if (!text) {
+      html += field('Qui parle', `<select class="edit-select" data-block="member">${Object.entries(CREW_MEMBERS).map(([k, v]) => option(k, v, block.member)).join('')}</select>`);
+      const picks = block.member === 'clapman' ? ['random', 'scene', 'take'] : block.member === 'rescuer' && CREW.moment === 'rescue_save' ? ['random', 'role'] : ['random'];
+      if (!picks.includes(block.pick)) picks.push(block.pick);
+      if (picks.length > 1) html += field('Choix', `<select class="edit-select" data-block="pick">${picks.map(p => option(p, CREW_PICKS[p], block.pick)).join('')}</select>`);
+    }
+    const numbered = block.pick === 'scene' || block.pick === 'take';
+    if (text) html += '<p class="crew-note">Variables : <code>{joueur}</code> et <code>{nombre}</code> viennent de la dernière condition vraie.</p>';
+    if (block.pick === 'role') html += '<p class="crew-note"><code>{role}</code> = le personnage à sauver. Les phrases sans {role} servent de repli.</p>';
+    if (numbered) html += '<p class="crew-note">N° 0 = au-delà des numéros prévus (« Encore une ! »).</p>';
+    html += '<div class="crew-section">Phrases</div>' + block.lines.map(l => `
+      <div class="crew-phrase">
+        ${numbered ? `<input class="edit-input crew-num" type="number" min="0" data-line="${l.id}" data-prop="n" value="${l.n || 0}" title="Numéro">` : ''}
+        <textarea class="edit-textarea" rows="${Math.max(1, Math.ceil((l.fr || '').length / 34))}" data-line="${l.id}" data-prop="fr">${esc(l.fr || '')}</textarea>
+        <button class="btn-ghost btn-sm" data-action="del-line" data-line="${l.id}" title="Supprimer cette phrase">✕</button>
+        ${locUnder('crew.' + l.id, l.fr)}
+      </div>`).join('') + '<button class="btn-ghost btn-sm" data-action="add-line">+ Phrase</button>';
+  }
+  panel.innerHTML = html + '<hr>' + remove;
+}
+
+function crewInput(el, committed) {
+  if (!el.closest('#crew-panel')) return;
+  const node = crewNode(CREW.node);
+  if (!node) return;
+  const block = crewBlock(node.block);
+  if (el.dataset.field) {
+    if (!committed) return;
+    node[el.dataset.field] = el.dataset.field === 'value' ? Math.max(0, parseInt(el.value, 10) || 0) : el.value;
+    crewChanged();
+  } else if (el.dataset.block) {
+    if (!committed) return;
+    block[el.dataset.block] = el.value;
+    if (el.dataset.block === 'member') block.pick = 'random';
+    crewChanged();
+  } else if (el.dataset.prop) {
+    const line = block.lines.find(l => l.id === el.dataset.line);
+    line[el.dataset.prop] = el.dataset.prop === 'n' ? Math.max(0, parseInt(el.value, 10) || 0) : el.value;
+    markModified();
+    crewDrawCanvas(); // pas le panneau : la saisie garderait mal sa place
+  }
+}
+
+function crewAction(action, lineId) {
+  const node = crewNode(CREW.node);
+  if (!node) return;
+  const block = crewBlock(node.block);
+  if (action === 'del-node') {
+    const moment = crewMoment();
+    moment.nodes.forEach(n => ['next', 'yes', 'no'].forEach(k => { if (n[k] === node.id) delete n[k]; }));
+    moment.nodes = moment.nodes.filter(n => n !== node);
+    // Un bloc jamais rempli ne doit pas traîner dans la liste.
+    if (block && !crewBlockUses(block.id).length && block.lines.every(l => !l.fr.trim()))
+      crewData().blocks = crewData().blocks.filter(b => b !== block);
+    CREW.node = null;
+  } else if (action === 'new-block') {
+    node.block = crewNewBlock().id;
+  } else if (action === 'add-line') {
+    const n = block.pick === 'scene' || block.pick === 'take' ? Math.max(0, ...block.lines.map(l => l.n || 0)) + 1 : 0;
+    block.lines.push({ id: crewUid('line'), n, fr: '' });
+  } else if (action === 'del-line') {
+    const line = block.lines.find(l => l.id === lineId);
+    if (line.fr.trim() && !confirm(`Supprimer « ${line.fr} » ?\nLes prises déjà enregistrées par les joueurs pour cette phrase ne seront plus jouées.`)) return;
+    block.lines = block.lines.filter(l => l !== line);
+  }
+  crewChanged();
+}
+
+// Phrases à traduire (onglet Langues) : celles des blocs utilisés par un graphe.
+function crewLocRows(film, base, rows) {
+  if (!film.crew) return;
+  const used = new Map();
+  film.crew.moments.forEach(m => m.nodes.forEach(n => {
+    if (n.type === 'lines') used.set(n.block, [...(used.get(n.block) || []), CREW_MOMENTS.find(d => d.id === m.id)?.label || m.id]);
+  }));
+  film.crew.blocks.filter(b => used.has(b.id)).forEach(b => b.lines.forEach(l => {
+    if (!(l.fr || '').trim()) return;
+    rows.push({ ...base, id: 'crew.' + l.id, fr: l.fr, tab: film.title, film: film.id, scene: 'Équipe de tournage', seq: b.label,
+      speaker: CREW_MEMBERS[b.member] || b.member, context: [...new Set(used.get(b.id))].join(', ') });
+  }));
+}
+
+// ═══════════════════════════════════════════════════════════════
 // LANGUES / TRADUCTIONS
 // Le français (story_data.json) est la seule source. Chaque autre langue a son fichier
 // Assets/Resources/Data/Loc/dialogues_XX.json, repéré par l'identifiant de chaque texte.
@@ -6542,6 +6988,7 @@ function locRefreshPreview() {
   renderScenesTable(); // même masqué : revenir sur l'onglet ne le reconstruit pas
   if (state.activeTab === 'script') renderScript();
   if (state.activeTab === 'lang') renderLang();
+  if (state.activeTab === 'crew') renderCrew();
   if (state.activeTab !== 'dialogues') return;
   if (state.dlgView === 'rythmo') {
     if (document.getElementById('ry-band')) { _ryBuildBand(); _ryBuildCueTable(); }
@@ -6599,6 +7046,7 @@ function locSources() {
       sequences.filter(q => q.scene_id === scene.id).forEach(q => locSequenceRows(q, film, label, rows));
     });
     sequences.filter(q => !scenes.some(s => s.id === q.scene_id)).forEach(q => locSequenceRows(q, film, 'Sans scène', rows));
+    crewLocRows(film, base, rows);
   }));
   return rows;
 }
@@ -6637,7 +7085,7 @@ function locWarnings(row, text) {
   const out = [];
   const tokens = s => (s.match(/\{[a-z0-9_]+\}/g) || []).sort().join(' ');
   if (tokens(row.fr) !== tokens(text)) out.push('Noms entre accolades différents du français');
-  const unknown = (text.match(/\{[a-z0-9_]+\}/g) || []).filter(m => locTokenFrench(m.slice(1, -1)) === undefined);
+  const unknown = (text.match(/\{[a-z0-9_]+\}/g) || []).filter(m => !CREW_VARS.includes(m.slice(1, -1)) && locTokenFrench(m.slice(1, -1)) === undefined);
   if (unknown.length) out.push('Nom inconnu : ' + unknown.join(' '));
   const opens = (text.match(/\[(cri|chuchote|tremble|chante)\]/g) || []).length;
   if (opens !== (text.match(/\[\/\]/g) || []).length) out.push('Effet mal fermé : [cri]…[/]');
