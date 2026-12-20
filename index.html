@@ -6334,6 +6334,7 @@ const CREW_MOMENTS = [
   { id: 'splash',        group: 'voice', label: 'Cri du public', help: '« Scenemates !!! » au lancement du jeu. Sans prise d\'un joueur, c\'est le son d\'origine.' },
   { id: 'wrap_success',  group: 'voice', label: 'Fin de scène', help: 'Niveau réussi : « Coupez ! », le clap, « C\'est dans la boîte ! », puis le public et le rapport.' },
   { id: 'wrap_fail',     group: 'voice', label: 'Fin de scène ratée', help: 'Scène à refaire : « Coupez ! », avant le rapport.' },
+  { id: 'checkpoint',    group: 'voice', label: 'Checkpoint', help: 'Une marque au sol vient d\'être validée : « On garde ! ». Voix seule, le réalisateur n\'entre pas en scène.' },
   { id: 'word_start',    group: 'text',  label: 'Avant le niveau', help: 'Mot du réalisateur sur l\'écran de début. Il parle du tournage précédent de la scène.' },
   { id: 'end_success',   group: 'text',  label: 'Fin réussie', help: 'Mot du réalisateur sur le rapport de tournage.' },
   { id: 'end_fail',      group: 'text',  label: 'Fin ratée', help: 'Mot du réalisateur quand la scène est à refaire.' }
@@ -6593,7 +6594,7 @@ function crewAddNode(type) {
 
 function crewNewBlock() {
   const text = crewDef().group === 'text';
-  const member = text || /^(take|wrap)_/.test(CREW.moment) ? 'director' : CREW.moment === 'splash' ? 'audience' : 'rescuer';
+  const member = text || /^(take|wrap)_|^checkpoint$/.test(CREW.moment) ? 'director' : CREW.moment === 'splash' ? 'audience' : 'rescuer';
   const block = { id: crewUid('block'), label: 'Nouveau bloc', member, pick: 'random', lines: [{ id: crewUid('line'), n: 0, fr: '' }] };
   crewData().blocks.push(block);
   return block;
